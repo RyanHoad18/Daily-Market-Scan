@@ -1,0 +1,769 @@
+<title>Daily Market Scan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#0a0f1a; --panel:#0e1420; --panel2:#131c2e; --line:#26324a;
+    --fg:#e6ebf5; --mute:#8ba0c4; --accent:#5ac8fa; --accent2:#c58af9;
+    --green:#3ddc97; --red:#ff6b6b; --amber:#ffcc66;
+    --buy:#3ddc97; --watch:#ffcc66; --case:#5ac8fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 80px;}
+  header.hero{border:1px solid var(--line);border-radius:16px;padding:26px 28px;
+    background:linear-gradient(135deg,#101a2e,#0b1220);margin-bottom:26px;}
+  header.hero h1{margin:0 0 6px;font-size:30px;letter-spacing:.3px}
+  header.hero .sub{color:var(--mute);font-size:15px}
+  .tape{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .tape .chip{background:#0b1322;border:1px solid var(--line);border-radius:999px;
+    padding:6px 13px;font-size:13px;color:var(--mute)}
+  .tape .chip b{color:var(--fg)}
+  .dn{color:var(--red)} .up{color:var(--green)}
+  section{margin:30px 0;scroll-margin-top:16px}
+  h2.sec{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);
+    border-left:3px solid var(--accent);padding-left:10px;margin:0 0 4px}
+  .sec-title{font-size:23px;margin:6px 0 14px;font-weight:650}
+  .lead{color:var(--mute);max-width:80ch}
+  .grid{display:grid;gap:14px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+  nav.toc a{font-size:12.5px;color:var(--mute);text-decoration:none;border:1px solid var(--line);
+    border-radius:8px;padding:5px 10px;background:#0b1322}
+  nav.toc a:hover{color:var(--fg);border-color:var(--accent)}
+
+  .gloss{display:grid;grid-template-columns:1fr;gap:10px}
+  .grow{display:grid;grid-template-columns:200px 1fr;gap:10px}
+  .gterm{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:11px 14px;font-weight:650;color:var(--fg);display:flex;align-items:center}
+  .gdef{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:11px 14px;color:var(--mute);font-size:14.5px}
+  @media(max-width:640px){.grow{grid-template-columns:1fr}}
+
+  .term{border-bottom:1px dotted var(--accent2);cursor:help}
+  #tip{position:fixed;z-index:9999;max-width:320px;background:#050912;color:var(--fg);
+    border:1px solid var(--accent2);border-radius:10px;padding:10px 12px;font-size:13px;
+    line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.6);pointer-events:none;opacity:0;
+    transition:opacity .1s;display:none}
+  #tip b{color:var(--accent2)}
+
+  .picks{grid-template-columns:1fr 1fr}
+  @media(max-width:820px){.picks{grid-template-columns:1fr}}
+  .pick{position:relative;overflow:hidden}
+  .pick .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+  .pick h3{margin:0;font-size:19px}
+  .pick .price{font-size:15px;color:var(--mute)}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    padding:4px 9px;border-radius:999px;white-space:nowrap}
+  .tag.buy{background:rgba(61,220,151,.14);color:var(--buy);border:1px solid var(--buy)}
+  .tag.watch{background:rgba(255,204,102,.14);color:var(--watch);border:1px solid var(--watch)}
+  .tag.case{background:rgba(90,200,250,.14);color:var(--case);border:1px solid var(--case)}
+  .metrics{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .metrics span{font-size:12px;background:#0b1322;border:1px solid var(--line);
+    border-radius:7px;padding:3px 8px;color:var(--mute)}
+  .metrics span b{color:var(--fg)}
+  .fitline{font-size:12.5px;margin-top:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--line)}
+  .fit-yes{background:rgba(61,220,151,.08);border-color:rgba(61,220,151,.4)}
+  .fit-no{background:rgba(255,204,102,.08);border-color:rgba(255,204,102,.4)}
+
+  .chartrow{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  @media(max-width:820px){.chartrow{grid-template-columns:1fr}}
+  .chartrow img{width:100%;border:1px solid var(--line);border-radius:10px;display:block}
+  .reveal-btn{background:var(--accent2);color:#0a0f1a;border:none;border-radius:9px;
+    padding:10px 14px;font-weight:700;cursor:pointer;font-size:13.5px}
+  .reveal-btn:hover{filter:brightness(1.1)}
+  .notes{display:none;margin-top:12px}
+  .notes.open{display:block}
+  .notes ol{margin:0;padding-left:18px}
+  .notes li{margin:7px 0;font-size:14px;color:var(--mute)}
+  .guessbox{border:1px dashed var(--accent2);border-radius:10px;padding:12px 14px;background:rgba(197,138,249,.05)}
+
+  .abox table{width:100%;border-collapse:collapse;font-size:13.5px}
+  .abox td{padding:6px 8px;border-bottom:1px solid var(--line)}
+  .abox td:first-child{color:var(--mute)}
+  .abox td:last-child{text-align:right;font-weight:600}
+  .ratestrip{margin-top:10px}
+  .ratebar{height:12px;background:#0b1322;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .ratebar > i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--accent))}
+  .ratestrip .cap{font-size:12.5px;color:var(--mute);margin-top:6px}
+
+  table.data{width:100%;border-collapse:collapse;font-size:14px}
+  table.data th,table.data td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+  table.data th{color:var(--accent);font-size:12px;letter-spacing:.5px;text-transform:uppercase}
+  table.data td.num,table.data th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .g-good{color:var(--green);font-weight:600}
+  .g-warn{color:var(--amber);font-weight:600}
+  .g-flat{color:var(--mute);font-weight:600}
+
+  #ptable input{width:100%;background:#0b1322;border:1px solid var(--line);color:var(--fg);
+    border-radius:7px;padding:7px 8px;font-size:14px;font-variant-numeric:tabular-nums}
+  #ptable input:focus{outline:none;border-color:var(--accent)}
+  .prow-del{background:none;border:1px solid var(--line);color:var(--mute);border-radius:7px;
+    cursor:pointer;padding:5px 9px}
+  .prow-del:hover{color:var(--red);border-color:var(--red)}
+  .pbtn{background:var(--accent);color:#062033;border:none;border-radius:9px;padding:9px 14px;
+    font-weight:700;cursor:pointer;margin-top:10px}
+  .ptotal{margin-top:12px;font-size:16px}
+  .ptotal b{font-size:20px}
+
+  .lookup{display:flex;gap:8px;margin:14px 0}
+  .lookup input{flex:1;background:#0b1322;border:1px solid var(--line);color:var(--fg);
+    border-radius:10px;padding:12px 14px;font-size:15px}
+  .lookup button{background:var(--accent2);color:#0a0f1a;border:none;border-radius:10px;
+    padding:12px 18px;font-weight:700;cursor:pointer}
+  .lookup-note{background:rgba(90,200,250,.07);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;color:var(--mute);font-size:14px;margin-top:6px;display:none}
+  .lookup-note.show{display:block}
+  .callout{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:14px 16px;color:var(--mute)}
+
+  footer{margin-top:40px;border-top:1px solid var(--line);padding-top:18px;color:var(--mute);font-size:12.5px}
+  a{color:var(--accent)}
+  .kicker{color:var(--amber);font-weight:600}
+</style>
+
+<div class="wrap" id="report">
+
+<header class="hero">
+  <h1>📊 Daily Market Scan</h1>
+  <div class="sub">Friday, August 21, 2026 &nbsp;·&nbsp; Educational market literacy report &nbsp;·&nbsp; Built for a student learning to invest like a pro</div>
+  <div class="tape">
+    <div class="chip">S&amp;P 500 <b class="up">+0.42%</b></div>
+    <div class="chip">Nasdaq 100 <b class="up">+0.46%</b></div>
+    <div class="chip">Dow <b class="up">+0.51%</b></div>
+    <div class="chip">Russell 2000 <b class="dn">−1.34%</b></div>
+    <div class="chip">Tone <b>Cautious bounce</b></div>
+    <div class="chip">Driver <b>Relief rally after Thu rout · waiting on Jackson Hole</b></div>
+  </div>
+  <nav class="toc">
+    <a href="#glossary">1 · Glossary</a>
+    <a href="#deepdive">2 · Deep-Dive</a>
+    <a href="#scorecard">3 · Scorecard</a>
+    <a href="#picks">4 · Today's Picks</a>
+    <a href="#nvda-watch" style="border-color:var(--accent2);color:var(--accent2)">★ NVDA Earnings Watch</a>
+    <a href="#macro">5 · Macro &amp; Earnings</a>
+    <a href="#sizing">6 · Position Sizing</a>
+    <a href="#charts">7 · Charts</a>
+    <a href="#analyst">8 · Analyst Boxes</a>
+    <a href="#tracker">9 · Portfolio Tracker</a>
+    <a href="#lookup">10 · Lookup</a>
+  </nav>
+</header>
+
+<p class="lead">A <span class="kicker">relief bounce</span> to end a bruising week: after Thursday's ~<b>700-point Dow rout</b>, the big indices clawed back a fraction today (S&amp;P +0.42%), but the move was <b>narrow</b> — the small-cap Russell 2000 <i>fell</i> another 1.34%, so this is a megacap dead-cat bounce more than an all-clear. Everyone is now parked in front of one event: <b>Fed Chair Warsh's Jackson Hole speech next week</b>, which lands in the <i>same week</i> as <b>Nvidia's Aug-26 earnings</b>. Two market-moving unknowns, five trading days out. On a week like this, the most valuable thing a small-capital investor can do is exactly nothing expensive — and let the calendar do the discounting.</p>
+
+<!-- ============ 1. GLOSSARY ============ -->
+<section id="glossary">
+  <h2 class="sec">Section 1</h2>
+  <div class="sec-title">Glossary — the 24 core terms</div>
+  <p class="lead">Term on the left, plain-English definition on the right. Every one of these words is also <b>hoverable anywhere else in this report</b> — mouse over any dotted term to see its definition in context.</p>
+  <div class="gloss" id="glossbox" data-noterm="1"><!-- filled by JS --></div>
+</section>
+
+<!-- ============ 2. DEEP DIVE ============ -->
+<section id="deepdive">
+  <h2 class="sec">Section 2</h2>
+  <div class="sec-title">Concept Deep-Dive — why "Jackson Hole" is on every screen</div>
+  <div class="panel">
+    <p>You'll hear "<b>Jackson Hole</b>" constantly this week. It's an annual economic symposium in Wyoming where the world's central bankers gather — and, by tradition, the <span class="term">Fed</span> Chair's speech there is used to <i>signal</i> the direction of policy. It moves markets not because anything is <i>decided</i> (rate decisions happen at <span class="term">FOMC</span> meetings), but because it reveals the Chair's <b>lean</b>: <span class="term">hawkish</span> (toward higher rates) or <span class="term">dovish</span> (toward cuts).</p>
+
+    <p><b>Why it matters so much right now.</b> The just-released Fed minutes were surprisingly <span class="term">hawkish</span> — several members floated <i>hikes</i>. So the single question hanging over the tape is: <b>does Chair Warsh confirm that hawkish tone, or walk it back?</b> Recall the mechanism from the market's reaction this week:</p>
+    <ul style="color:var(--mute)">
+      <li><b>Hawkish Warsh → higher-for-longer rates.</b> Bad for long-duration growth stocks (their far-future profits get discounted harder) and for rate-sensitive names (housing). Expect renewed pressure on <span class="term">NVDA</span>, <span class="term">MSFT</span>, <span class="term">HD</span>.</li>
+      <li><b>Dovish Warsh → relief.</b> Risk assets bounce, the highest-beta names most of all.</li>
+    </ul>
+
+    <p><b>The investor's move is not to guess.</b> Predicting a speech is a coin-flip; sizing a portfolio so you don't <i>need</i> to predict it is skill. That's the whole logic of this report's stance: with two binary events (Jackson Hole + NVDA earnings) inside one week, the reward for buying an expensive, extended name <i>today</i> is thin and the air-pocket risk is real. <b>Cash held is a position — an option on better prices next week.</b> If Warsh is hawkish and the tape sells off, the watch-list names finally come to <i>you</i>. If he's dovish, you've missed a little upside on names that were never cheap anyway. That's an asymmetry a patient buyer should happily accept.</p>
+  </div>
+</section>
+
+<!-- ============ 3. SCORECARD ============ -->
+<section id="scorecard">
+  <h2 class="sec">Section 3</h2>
+  <div class="sec-title">Performance Scorecard — 8/20 picks graded on 8/21</div>
+  <div class="panel">
+    <p>Each Ref Price is from <code>claude/picks-log.md</code> (the 8/20 run) against a freshly verified quote today. All six were graded <b>Watch</b> — zero dip-buys — so this keeps measuring whether "don't chase" pays.</p>
+    <table class="data">
+      <tr><th>Ticker</th><th>Tag (8/20)</th><th class="num">Ref $ (8/20)</th><th class="num">Now $ (8/21)</th><th class="num">1-day</th><th>Read</th></tr>
+      <tr><td>CAT</td><td>Watch</td><td class="num">~843</td><td class="num">~815</td><td class="num g-good">−3.3%</td><td>✓✓ Best call — the richly-valued (~32×), high-beta name fell hard <i>on an up day</i>. Refusing to chase it at the high paid clearly.</td></tr>
+      <tr><td>NVDA</td><td>Watch</td><td class="num">~217.6</td><td class="num">~216.9</td><td class="num g-good">−0.3%</td><td>✓ Still working — grinding lower into the Aug-26 print, as intended.</td></tr>
+      <tr><td>JNJ</td><td>Watch</td><td class="num">~272</td><td class="num">~270</td><td class="num g-flat">−0.7%</td><td>Flat — still near its 52-wk high ($276.47). No dip; Watch holds.</td></tr>
+      <tr><td>HD</td><td>Watch (closest)</td><td class="num">~337</td><td class="num">~337</td><td class="num g-flat">~flat</td><td>Flat — still the closest to a value setup; still the rate-headwind caveat into Jackson Hole.</td></tr>
+      <tr><td>CVX</td><td>Watch</td><td class="num">~206</td><td class="num">~206</td><td class="num g-flat">~flat</td><td>Flat — held its oil bid; still ~4% under its high, not a dip.</td></tr>
+      <tr><td>MSFT</td><td>Watch</td><td class="num">~479</td><td class="num">~486</td><td class="num g-warn">+1.5%</td><td>Bounced with megacap tech — but RSI is still ~75 (overbought). Small opportunity cost; chasing an overbought bounce is still chasing.</td></tr>
+    </table>
+    <p class="callout" style="border-color:rgba(61,220,151,.4);background:rgba(61,220,151,.06);margin-top:14px"><b>Scoreboard read:</b> three days in, the discipline keeps earning its keep. The clearest signal today was <b>CAT −3.3% on a green tape</b> — precisely the "expensive + high-beta = don't chase" thesis playing out. The only opportunity cost was <b>MSFT +1.5%</b>, an overbought name bouncing (not a dip you'd want to buy). Still <b>0 dip-buys</b>, and the running tally of "names we declined that then fell" keeps growing faster than the ones that got away.</p>
+  </div>
+</section>
+
+<!-- ============ 4. PICKS ============ -->
+<section id="picks">
+  <h2 class="sec">Section 4</h2>
+  <div class="sec-title">Today's Picks — same 6 names, graded into a two-event week</div>
+  <p class="lead">The watchlist carries forward for scorecard continuity, each judged fresh on today's verified numbers. With Jackson Hole and NVDA earnings both landing next week, the disciplined stance is unchanged — arguably reinforced.</p>
+  <div class="callout" style="border-color:rgba(255,204,102,.5);background:rgba(255,204,102,.06)"><b>Bottom line up front:</b> still <b>no table-pounding dip-buy.</b> <b>HD</b> (~$337, well off its high, ~23× forward) stays the closest to a value setup, though a hawkish Jackson Hole is a housing headwind. <b>CAT's −3.3% slide</b> makes it the name to watch <i>next</i> — it's now ~24% off its high, but ~32× forward earnings means it's cheaper, not yet cheap. Everything else sits near highs or is overbought. <b>Keep powder dry into next week's two binaries.</b></div>
+  <div class="grid picks">
+
+    <div class="panel pick">
+      <div class="top">
+        <div><h3>HD · Home Depot</h3><div class="price">≈ $337 &nbsp;<span class="dn">~flat · well off highs</span></div></div>
+        <span class="tag watch">Watch — closest to a dip-buy</span>
+      </div>
+      <div class="metrics">
+        <span><span class="term">Beta</span> <b>1.01</b></span>
+        <span><span class="term">RSI</span> <b>~58</b></span>
+        <span><span class="term">Forward P/E</span> <b>~23</b></span>
+        <span>~19% below <span class="term">52-week high</span> <b>~$418</b></span>
+        <span><span class="term">Analyst price target</span> <b>~$377</b></span>
+        <span>Q2 <b>beat</b> (comps +1.7%)</span>
+      </div>
+      <p>Still the one name that has genuinely pulled back: ~$337 vs a ~$418 high, on a solid Q2 (comparable sales +1.7%, reaffirmed <span class="term">guidance</span>). <span class="term">Forward P/E</span> ~23 is fair; consensus ~$377 (DA Davidson $377) implies ~11%+ upside. The board just declared a $2.33 quarterly dividend.</p>
+      <div class="fitline fit-no"><b>◪ Watch — fair, not cheap, with a rate caveat.</b> A hawkish Jackson Hole means <i>higher mortgage rates</i>, a direct headwind for housing demand — a reason to want a better price, not to reach. <b>Trigger to buy:</b> a pullback toward the <b>low-$300s / ~$315 support</b> (≈20× earnings), or a dovish Warsh that eases the rate headwind. The name to watch most closely.</p>
+    </div>
+
+    <div class="panel pick">
+      <div class="top">
+        <div><h3>CAT · Caterpillar</h3><div class="price">≈ $815 &nbsp;<span class="dn">−3.3% · ~24% off high</span></div></div>
+        <span class="tag watch">Watch — cheaper, not yet cheap</span>
+      </div>
+      <div class="metrics">
+        <span><span class="term">Beta</span> <b>1.61</b></span>
+        <span><span class="term">Forward P/E</span> <b>~31</b> (still elevated)</span>
+        <span><span class="term">52-week range</span> <b>$411–$1,073</b></span>
+        <span><span class="term">Analyst price target</span> <b>~$981</b> (median)</span>
+        <span><span class="term">Dividend yield</span> <b>~0.78%</b></span>
+      </div>
+      <p>Today's biggest faller on the board (−3.3% on a green day), now ~24% off its $1,073 high. The business is genuinely accelerating (record Q2, AI-datacenter power demand — including a role in the Chevron–Microsoft "Project Kilby" power build announced back in June), and the median target ~$981 sits well above spot.</p>
+      <div class="fitline fit-no"><b>⚠ Watch — getting more interesting, still not a value.</b> Even after the drop, <span class="term">forward P/E</span> ~<b>31</b> vs a low-20s historical norm means it's <i>cheaper</i>, not <i>cheap</i>; add a ~$2.2B FY tariff headwind and <span class="term">beta</span> 1.61. The AI-power story is real but well-known (not a fresh catalyst). <b>Trigger:</b> the <b>low-$700s</b> (~25–28× earnings) or a base built above the falling 50-day. Small starter at most.</p>
+    </div>
+
+    <div class="panel pick">
+      <div class="top">
+        <div><h3>NVDA · Nvidia</h3><div class="price">≈ $216.85 &nbsp;<span class="dn">earnings in 5 days</span></div></div>
+        <span class="tag watch">Watch</span>
+      </div>
+      <div class="metrics">
+        <span><span class="term">Beta</span> <b>2.21</b></span>
+        <span><span class="term">RSI</span> <b>~58</b></span>
+        <span>~8% below <span class="term">52-week high</span> <b>$236.5</b></span>
+        <span><span class="term">Analyst price target</span> <b>~$305</b></span>
+        <span><span class="term">Earnings</span> <b>Aug 26 (5 days)</b></span>
+      </div>
+      <p>Drifting quietly toward ~$217 as the whole market waits. The setup is unusually loaded: the <b>Aug-26 print</b> and <b>Jackson Hole</b> fall in the <i>same week</i>, and this is the highest-<span class="term">beta</span>, longest-duration name on the board — most exposed to both. See the dedicated <a href="#nvda-watch"><b>★ NVDA Earnings Watch</b></a> below for the full setup and levels.</p>
+      <div class="fitline fit-no"><b>⚠ Watch only — two binaries, one week.</b> <span class="term">Beta</span> 2.21 means it moves ~2× the market both ways; an earnings gap and a rate scare can compound. Buying an extended, high-beta name <i>into</i> its own earnings — and a Fed speech — is the opposite of the house style. If owned at all, size it <b>small</b> and let the reactions set the level.</p>
+    </div>
+
+    <div class="panel pick">
+      <div class="top">
+        <div><h3>JNJ · Johnson &amp; Johnson</h3><div class="price">≈ $270 &nbsp;<span class="dn">near 52-wk high</span></div></div>
+        <span class="tag watch">Watch</span>
+      </div>
+      <div class="metrics">
+        <span><span class="term">Beta</span> <b>~0.5 (defensive)</b></span>
+        <span><span class="term">RSI</span> <b>~68</b></span>
+        <span>~2% below <span class="term">52-week high</span> <b>$276.47</b></span>
+        <span><span class="term">P/E</span> <b>~31</b> (elevated)</span>
+        <span><span class="term">Dividend yield</span> <b>~2.0%</b></span>
+      </div>
+      <p>Consolidating just below a fresh <span class="term">52-week high</span> (~$270 vs $276.47) after a strong Q2 (+6.6% revenue, raised <span class="term">guidance</span>). A superb low-<span class="term">beta</span> defensive to <i>own</i> — but at ~31× earnings it's richly valued for a healthcare name.</p>
+      <div class="fitline fit-no"><b>⚠ Watch only — this is NOT a dip.</b> Buying a defensive at its high pays the "safety premium" at its peak; ~31× <span class="term">P/E</span> leaves little margin of safety. <b>Trigger:</b> a market pullback that drags it toward <b>~$255–258 support</b> / the rising 50-day, ideally with <span class="term">RSI</span> cooling toward the 50s.</p>
+    </div>
+
+    <div class="panel pick">
+      <div class="top">
+        <div><h3>MSFT · Microsoft</h3><div class="price">≈ $486 &nbsp;<span class="up">+1.5% · still overbought</span></div></div>
+        <span class="tag watch">Watch</span>
+      </div>
+      <div class="metrics">
+        <span><span class="term">RSI</span> <b>~75</b></span>
+        <span><span class="term">Beta</span> <b>1.04</b></span>
+        <span>~12% below <span class="term">52-week high</span> <b>$553.72</b></span>
+        <span><span class="term">Analyst price target</span> <b>~$570</b></span>
+        <span><span class="term">Earnings</span> <b>Oct 28</b></span>
+      </div>
+      <p>Bounced ~1.5% with megacap tech, but <span class="term">RSI</span> is <i>still</i> ~75 — the overbought reading from the RSI deep-dive several runs ago simply hasn't reset. As a long-duration megacap, it's squarely exposed to a hawkish Jackson Hole, yet it keeps refusing to pull back.</p>
+      <div class="fitline fit-no"><b>⚠ Watch only — right company, still the wrong price.</b> Chasing an overbought bounce into a Fed-speech week is what the style refuses to do. <b>Trigger:</b> RSI cooling toward the 40s–50s, or a retest of the <span class="term">50-day SMA</span>. Patience — quality this good rarely stays un-dipped forever.</p>
+    </div>
+
+    <div class="panel pick">
+      <div class="top">
+        <div><h3>CVX · Chevron</h3><div class="price">≈ $206 &nbsp;<span class="dn">~flat · near high</span></div></div>
+        <span class="tag watch">Watch</span>
+      </div>
+      <div class="metrics">
+        <span><span class="term">Beta</span> <b>~0.5</b></span>
+        <span><span class="term">RSI</span> <b>~62</b></span>
+        <span><span class="term">Dividend yield</span> <b>3.55%</b></span>
+        <span>~4% below <span class="term">52-week high</span> <b>$214.71</b></span>
+        <span><span class="term">Analyst price target</span> <b>~$218</b></span>
+      </div>
+      <p>Holding its oil bid at ~$206, ~4% under its high. There's a real structural story here — the 20-year Chevron–Microsoft "Project Kilby" power deal (announced June) gives it AI-linked cash flow insulated from oil cycles — but it's well-known and already reflected. Consensus ~$218 leaves ~6% upside.</p>
+      <div class="fitline fit-no"><b>⚠ Watch only — a quality core holding, but near its high.</b> Superb low-<span class="term">beta</span>, 3.55%-yield energy compounder to <i>own</i> on weakness — not to chase near a 52-week high, where the oil tailwind doubles as a macro inflation/rate risk. <b>Trigger:</b> a pullback toward <b>~$190</b> support / the rising 50-day.</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ SPECIAL · NVDA EARNINGS WATCH ============ -->
+<section id="nvda-watch">
+  <h2 class="sec" style="color:var(--accent2);border-color:var(--accent2)">Special Focus</h2>
+  <div class="sec-title">★ NVDA Earnings Watch — Aug 26 (now 5 days out)</div>
+  <p class="lead">Carried forward and updated because you're watching this one closely. A <b>discipline aid</b>, not a green light: the real setup, two theses that <i>feel</i> bullish but aren't, the base rate, and concrete levels — with next week's Jackson Hole overlap front and center.</p>
+
+  <div class="panel" style="border-color:rgba(197,138,249,.5)">
+    <div class="metrics" style="margin-top:0">
+      <span>Price <b>~$216.85</b></span>
+      <span>~8% below <span class="term">52-week high</span> <b>$236.54</b></span>
+      <span><span class="term">Beta</span> <b>2.21</b> (highest on the board)</span>
+      <span><span class="term">RSI</span> <b>~58</b></span>
+      <span>Guided Q2 revenue <b>~$91B</b></span>
+      <span><span class="term">Earnings</span> <b>Aug 26, after close (5 days)</b></span>
+    </div>
+
+    <p style="margin-top:6px"><b>The one sentence that matters:</b> the stock does not react to whether Nvidia beats <i>consensus</i> — a beat is universally expected — it reacts to whether it clears the far-higher <b><span class="term">whisper number</span></b> AND guides the <i>next</i> quarter above what's already priced in.</p>
+
+    <div class="callout" style="border-color:rgba(255,204,102,.5);background:rgba(255,204,102,.06);margin:12px 0"><b>The macro overlap.</b> <b>Jackson Hole</b> and NVDA's print fall in the <i>same week</i>. NVDA is the highest-beta, longest-duration name you follow, so a hawkish Warsh could soften it <i>before</i> earnings even land — while a dovish one could inflate expectations right into a binary event. Either way: <b>two unknowns, one week, on the most volatile name on the board.</b> More reasons to let the print come to you, not fewer.</div>
+
+    <h3 style="margin:16px 0 6px;color:var(--accent2)">⚠ Two theses that feel bullish but aren't</h3>
+    <div class="fitline fit-no"><b>1 · "Recent mergers will boost the report."</b> Nvidia's 2026 deals are small tuck-ins (Kumo, Illumex, SchedMD) plus the ~$20B Groq deal for AI-<i>inference</i> tech and talent — none of it flows through as a revenue "beat." Acquisitions typically <i>dent</i> near-term earnings (integration costs, dilution), and Q2 revenue is <b>already guided to ~$91B</b> off <i>organic</i> demand. M&A is not the catalyst.</div>
+    <div class="fitline fit-no" style="margin-top:8px"><b>2 · "This could be a Micron/SanDisk-type breakout."</b> Those are <i>commodity memory</i> names, and the breakout <b>already happened</b> (Micron ~+715%, SanDisk ~+3,000% over the past year) — then supply caught up and both <b>plunged 30–50%</b>. NVDA is a better business (dominant GPU designer, real pricing power), which is exactly why it <i>doesn't</i> do the commodity-shortage moonshot. Where the analogy holds, it's a <b>warning</b>.</div>
+
+    <h3 style="margin:16px 0 6px;color:var(--accent2)">The base rate you're betting against</h3>
+    <p>NVDA has fallen into <b>at least a two-day losing streak after each of its last four earnings reports</b> — including quarters it beat. "Buy the rumor, sell the news" is the default for a name this loved going in.</p>
+
+    <h3 style="margin:16px 0 6px;color:var(--accent2)">The plan — scenarios &amp; levels (all approximate/directional)</h3>
+    <table class="data">
+      <tr><th>Scenario (after Aug 26)</th><th>What it means</th><th>Disciplined response</th></tr>
+      <tr><td><b>Gap DOWN on a beat</b> <span style="color:var(--mute)">(base-rate likely)</span></td><td>Good print, but the whisper/guide wasn't cleared.</td><td class="g-good"><b>This is your dip.</b> Fundamentals confirmed. Watch support <b>~$205</b>, then <b>~$190</b>. Buy quality on weakness.</td></tr>
+      <tr><td><b>Gap UP and holds</b></td><td>Cleared the high bar AND guided above it.</td><td class="g-warn">You were right — but chasing a green gap is still chasing. Wait for the <i>first</i> pullback toward the rising 20-day.</td></tr>
+      <tr><td><b>In-line / miss / weak guide</b></td><td>Bar was too high; disappointment on a 2.21-beta name into a jittery macro.</td><td class="g-warn">Stand aside. Can shed <b>10–20%</b> fast. Protect capital.</td></tr>
+    </table>
+
+    <h3 style="margin:16px 0 6px;color:var(--accent2)">What to watch these next days</h3>
+    <ol style="color:var(--mute);margin:0;padding-left:18px">
+      <li><b>Jackson Hole (Warsh) next week</b> — a hawkish message pressures NVDA <i>before</i> earnings even land; a dovish one relieves it.</li>
+      <li><b>Does ~$205 support hold</b> into the print, or does it roll over first?</li>
+      <li><b>The number vs the guide</b> — data-center revenue vs the ~$91B bar, and (more important) <b>next-quarter guidance vs the whisper</b>.</li>
+      <li><b>The reaction on day 1 AND day 2</b> — the pattern is a <i>multi-day</i> fade; the first hour isn't the verdict.</li>
+    </ol>
+
+    <div class="callout" style="border-color:rgba(197,138,249,.5);background:rgba(197,138,249,.06);margin-top:14px"><b>The reframe to keep visible:</b> you cannot "miss" Nvidia — it'll be here next month, next year, in five years. Buying <i>before</i> the 26th only swaps a known risk (a fair-ish price) for a coin-flip (a ±10% one-day reaction on the highest-beta name you follow, in a Jackson-Hole week). If you truly can't sit out, a <b>tiny starter</b> — an amount where a −10% gap is a shrug — and add the rest <i>after</i>. <b>Not advice; the decision and risk are yours.</b></div>
+  </div>
+</section>
+
+<!-- ============ 5. MACRO ============ -->
+<section id="macro">
+  <h2 class="sec">Section 5</h2>
+  <div class="sec-title">Macro &amp; Earnings Calendar</div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px">
+    <div class="panel">
+      <h3 style="margin-top:0">Macro catalysts ahead</h3>
+      <table class="data">
+        <tr><th>Date</th><th>Event</th><th>Why it matters</th></tr>
+        <tr><td>Next week</td><td>Jackson Hole — Warsh speech</td><td>The key test: does the hawkish minutes tone become the Chair's message? Moves everything</td></tr>
+        <tr><td>Aug 26</td><td>NVDA earnings</td><td>The tape's AI bellwether — a binary print in the same week as Jackson Hole</td></tr>
+        <tr><td>Sep 5</td><td>Aug jobs report</td><td>A hot print hardens the hawkish case; a soft one softens it</td></tr>
+        <tr><td>Sep 11</td><td>Aug CPI</td><td>Inflation read 5 days before the Fed; oil's climb is the wildcard</td></tr>
+        <tr><td>Sep 15–16</td><td>FOMC decision</td><td>Rate call + the "dot-plot." After hawkish minutes, live in both directions</td></tr>
+      </table>
+      <p class="lead" style="font-size:13px;margin-top:10px">A <span class="term">basis point</span> is 1/100th of a percent — Fed moves and yield jumps are quoted in these.</p>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Next earnings — covered names</h3>
+      <table class="data">
+        <tr><th>Ticker</th><th>Next earnings</th><th>Note</th></tr>
+        <tr><td>NVDA</td><td class="num">Aug 26</td><td>Binary — 5 days out</td></tr>
+        <tr><td>MSFT</td><td class="num">Oct 28</td><td>Fiscal Q1</td></tr>
+        <tr><td>CAT</td><td class="num">Oct 29</td><td>Q3</td></tr>
+        <tr><td>CVX</td><td class="num">≈ Oct 31</td><td>Q3</td></tr>
+        <tr><td>JNJ</td><td class="num">≈ Oct 14</td><td>Q3 · near 52-wk high</td></tr>
+        <tr><td>HD</td><td class="num">≈ mid-Nov</td><td>Q3 · reported Q2 Aug 18 (beat)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. SIZING ============ -->
+<section id="sizing">
+  <h2 class="sec">Section 6</h2>
+  <div class="sec-title">Position Sizing Guide — a beta/volatility rule of thumb</div>
+  <div class="panel">
+    <p class="lead">A simple, non-personalized heuristic: <b>the more a stock amplifies market moves (higher <span class="term">beta</span>) or the more event risk it carries, the smaller the position.</b> One crude version: target size ∝ 1 ÷ beta. A teaching rule of thumb, <b>not advice.</b> Into a two-event week, the same ranking is even more useful — high beta is doubly risky when the catalysts are macro.</p>
+    <table class="data">
+      <tr><th>Ticker</th><th class="num">Beta</th><th>Risk flags</th><th>Suggested tier</th></tr>
+      <tr><td>CVX</td><td class="num">~0.5</td><td>Low beta, income; AI-power story — but near 52-wk high</td><td><b style="color:var(--green)">Large</b> (on a pullback)</td></tr>
+      <tr><td>JNJ</td><td class="num">~0.5</td><td>Defensive — but at 52-wk high, ~31× P/E</td><td><b style="color:var(--green)">Large</b> (on a dip)</td></tr>
+      <tr><td>HD</td><td class="num">1.01</td><td>Market-like; pulled back, but rate-sensitive</td><td><b style="color:var(--amber)">Medium</b> (closest to a buy)</td></tr>
+      <tr><td>MSFT</td><td class="num">1.04</td><td>Overbought (RSI ~75) + rate-duration risk</td><td><b style="color:var(--amber)">Medium</b> (wait)</td></tr>
+      <tr><td>CAT</td><td class="num">1.61</td><td>High beta + ~31× P/E + tariff drag; just fell 3%</td><td><b style="color:var(--amber)">Small</b> (wait for value)</td></tr>
+      <tr><td>NVDA</td><td class="num">2.21</td><td>Highest beta + earnings in 5 days + Jackson Hole</td><td><b style="color:var(--red)">Small</b></td></tr>
+    </table>
+    <p class="lead" style="font-size:13px;margin-top:10px">Read it as: a NVDA position sized ~1/4 of a CVX position contributes similar dollar-swing risk, because NVDA moves ~4× as much. In a two-binary week, that gap matters more — never let one high-beta name dominate the book.</p>
+  </div>
+</section>
+
+<!-- ============ 7. CHARTS ============ -->
+<section id="charts">
+  <h2 class="sec">Section 7</h2>
+  <div class="sec-title">Chart Breakdown — read it yourself first</div>
+  <p class="lead">Each chart is a directional ~3-month daily-close reconstruction with its <span class="term">20-day SMA</span>, <span class="term">50-day SMA</span>, and drawn <span class="term">support</span>/<span class="term">resistance</span> lines (illustrative, not tick data). <b>Form your own read first</b>, then hit the button to reveal the notes.</p>
+  <div id="chartblocks"><!-- filled by JS --></div>
+</section>
+
+<!-- ============ 8. ANALYST ============ -->
+<section id="analyst">
+  <h2 class="sec">Section 8</h2>
+  <div class="sec-title">Analyst Boxes — what a pro checks</div>
+  <p class="lead">The metrics a sell-side or buy-side analyst glances at first, plus a directional consensus rating strip (S&amp;P Global / TipRanks-style). Figures are approximate.</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px" id="analystblocks"><!-- filled by JS --></div>
+</section>
+
+<!-- ============ 9. TRACKER ============ -->
+<section id="tracker">
+  <h2 class="sec">Section 9</h2>
+  <div class="sec-title">Portfolio Tracker — live gain/loss</div>
+  <p class="lead">Type your own <b>shares</b>, <b>cost basis</b>, and (optionally override) <b>current price</b>. Gain/loss recomputes instantly in your browser. Nothing is saved or sent anywhere — this is a static file; refreshing resets it.</p>
+  <div class="panel">
+    <table class="data" id="ptable">
+      <thead>
+        <tr><th>Ticker</th><th class="num">Shares</th><th class="num">Cost basis $</th><th class="num">Current $</th><th class="num">Value $</th><th class="num">Gain/Loss</th><th></th></tr>
+      </thead>
+      <tbody><!-- filled by JS --></tbody>
+    </table>
+    <button class="pbtn" id="addrow">+ Add row</button>
+    <div class="ptotal">Portfolio value: <b id="pvalue">$0.00</b> &nbsp;·&nbsp; Total gain/loss: <b id="pgl">$0.00</b></div>
+  </div>
+</section>
+
+<!-- ============ 10. LOOKUP ============ -->
+<section id="lookup">
+  <h2 class="sec">Section 10</h2>
+  <div class="sec-title">Look up a new ticker</div>
+  <div class="panel">
+    <div class="lookup">
+      <input id="lookinput" placeholder="e.g.  look up TSLA" aria-label="ticker lookup">
+      <button id="lookbtn">Search</button>
+    </div>
+    <div class="lookup-note" id="looknote"></div>
+    <p class="lead" style="margin-top:12px">⚠️ <b>How this actually works.</b> This report is a single saved HTML file. Once downloaded it has <b>no live connection</b> to Claude or any market-data API, so a search bar here <i>cannot</i> fetch new quotes on its own — anything claiming otherwise would be faking it. To research a new ticker, <b>ask Claude directly in a chat</b> — e.g. type <i>"look up TSLA"</i> — and Claude will pull live price, technicals, and analyst consensus and can splice a matching section into this saved report. The box above simply demonstrates that and echoes the instruction; it is honest about not being a standalone engine.</p>
+  </div>
+</section>
+
+<footer>
+  <p><b>Data &amp; method.</b> All prices, technicals, and analyst figures are <b>approximate / directional</b> (S&amp;P Global / TipRanks-style consensus gathered via web search on 2026-08-21, cross-checked across ≥2 sources per name), not exact real-time quotes; charts are illustrative reconstructions of recent trend, not tick data. Numbers can drift intraday.</p>
+  <p><b>Accuracy notes this run.</b> Two stale/misleading items were caught and excluded: a recurring bad HD/JNJ quote pair ($357.66 / $262.55), and headlines implying CAT "blew past $1,000 on the Chevron–Microsoft deal" — that deal ("Project Kilby") was announced in <b>June</b>, not today, and CAT trades ~$815. Figures used here reflect the cross-checked values.</p>
+  <p><b>Disclaimer.</b> This is <b>educational content</b> created to help a student build financial literacy and market experience. It is <b>not personalized financial advice</b>, not a recommendation to buy or sell any security, and Claude is <b>not a licensed financial advisor</b>. Do your own research and consider consulting a qualified professional before investing.</p>
+  <p style="opacity:.6">Daily Market Scan · generated 2026-08-21 · picks &amp; grades persisted to claude/picks-log.md for the running scorecard.</p>
+</footer>
+
+</div>
+
+<div id="tip"></div>
+
+<script>
+const GLOSSARY = [
+  ["RSI", "Relative Strength Index — a 0–100 momentum gauge over ~14 days. >70 overbought, <30 oversold, ~50 neutral.", ["RSI"]],
+  ["SMA / EMA", "Simple/Exponential Moving Average — the average price over N days, smoothing trend. EMA weights recent days more.", ["SMA","EMA","moving average","50-day SMA","20-day SMA","200-day SMA"]],
+  ["Golden Cross / Death Cross", "When the 50-day SMA crosses above the 200-day (bullish, 'golden') or below it (bearish, 'death').", ["golden cross","death cross"]],
+  ["Support / Resistance", "Price floors where buyers tend to step in (support) and ceilings where sellers appear (resistance).", ["support","resistance"]],
+  ["52-Week High / Low", "The highest and lowest price over the trailing year — a quick read on where price sits in its range.", ["52-week high","52-week low","52-week range"]],
+  ["Overbought / Oversold", "Momentum extremes (often via RSI): overbought = stretched after buying; oversold = washed out after selling.", ["overbought","oversold"]],
+  ["Volume", "Number of shares traded in a period. High volume confirms conviction behind a move; low volume weakens it.", ["volume"]],
+  ["Market Cap", "Share price × shares outstanding — the company's total equity value; defines large/mid/small-cap.", ["market cap","market capitalization"]],
+  ["EPS", "Earnings Per Share — net profit divided by shares outstanding. The core 'earnings' number analysts compare to consensus.", ["EPS","earnings per share"]],
+  ["Forward P/E (NTM)", "Price ÷ next-twelve-months expected EPS. A valuation multiple; higher = pricier per dollar of future earnings.", ["forward P/E","forward p/e","P/E","NTM"]],
+  ["Guidance", "Management's own forecast for future revenue/earnings. Raising or reaffirming guidance moves stocks as much as the print.", ["guidance"]],
+  ["Fed / FOMC", "The Federal Reserve and its rate-setting committee. Sets short-term interest rates; 'hawkish' = leaning to hikes, 'dovish' = leaning to cuts.", ["Fed","FOMC","hawkish","dovish"]],
+  ["Bond / Yield", "A bond is a loan to a government/company; its yield is the interest rate. Rising yields lower stock valuations (they raise the discount rate).", ["bond","yield","yields","treasury","treasuries"]],
+  ["Backlog / RPO", "Contracted future revenue not yet recognized. RPO (Remaining Performance Obligations) is the accounting term; both signal demand visibility.", ["backlog","RPO","remaining performance obligations"]],
+  ["Beta", "Sensitivity to the market. Beta 1 moves with the index; >1 amplifies moves; <1 dampens them; used for sizing risk.", ["beta"]],
+  ["Whisper Number", "The unofficial expectation the market has actually priced in — usually higher than published consensus. A stock reacts to the whisper, not the headline beat.", ["whisper number","whisper"]],
+  ["Basis Point", "One hundredth of a percentage point (0.01%). Rates and yields move in basis points ('bps').", ["basis point","basis points","bps"]],
+  ["Bollinger Bands", "A 20-day SMA with bands ±2 standard deviations. Price near the upper band = stretched; a squeeze signals low volatility before a move.", ["bollinger bands","bollinger band"]],
+  ["Gap Up / Gap Down", "When a stock opens well above (gap up) or below (gap down) the prior close — often on news or earnings.", ["gap up","gap down"]],
+  ["Dividend Yield", "Annual dividend ÷ share price, as a %. Income return; a rising yield can mean a falling price, so read it with fundamentals.", ["dividend yield","dividend"]],
+  ["Insider Buying", "Purchases (or sales) by a company's own executives/directors. Cluster buying can signal confidence; heavy selling is a caution flag.", ["insider buying","insider selling","insider"]],
+  ["Analyst Price Target / Rating", "A covering analyst's 12-month fair-value estimate and Buy/Hold/Sell call. Consensus aggregates many; treat as directional, not gospel.", ["analyst price target","price target","analyst rating","consensus"]],
+  ["Short Interest", "Shares sold short as a % of float — a bet on decline. Very high short interest can fuel a 'short squeeze' if the stock rises.", ["short interest","short squeeze"]],
+  ["Buyback", "A company (or the Treasury, for its own bonds) repurchasing its own securities. Treasury bond buybacks add demand and can push yields down.", ["buyback","buybacks","debt repurchase","repurchase"]],
+];
+
+function ramp(pts, n){
+  const out=[]; const segs=pts.length-1;
+  for(let i=0;i<n;i++){
+    const x=i/(n-1)*segs; const a=Math.floor(x); const b=Math.min(a+1,segs); const f=x-a;
+    let v=pts[a]+(pts[b]-pts[a])*f;
+    v*= 1 + (Math.sin(i*1.7)*0.006 + Math.sin(i*0.6)*0.004);
+    out.push(v);
+  }
+  return out;
+}
+const STOCKS = [
+  {t:"HD", name:"Home Depot", cur:337.00, tag:"watch", sup:315, res:360,
+    series:ramp([416,405,392,378,360,344,330,321,316,322,332,338,340,337],70),
+    notes:["Price fell from ~$416 to a ~$315 low, based, then bounced on the Aug-18 earnings beat — and is now consolidating sideways as rate fears cap it.",
+           "It's the one name here trading well BELOW its own high (~19% under ~$418) — an actual pullback, versus the extended names elsewhere.",
+           "Support ~$315 (the 52-week low) is the line that matters; resistance ~$360 caps the bounce.",
+           "Context the chart can't show: ~23× forward earnings is FAIR, not cheap — and a hawkish Jackson Hole lifts mortgage rates, a direct headwind for a housing name. The buy-trigger is the low-$300s."],
+    metrics:[["Price","~$337"],["Beta","1.01"],["Forward P/E","~23"],["Div yield","~2.5%"],["52-wk high","~$418"],["Target","~$377"]],
+    buy:25, total:36, verdict:"25 of 36 analysts rate HD a Buy (avg target ~$377; DA Davidson $377). Genuine pullback + solid beat, but ~23× fwd is fair not cheap and rates are a headwind → Watch, closest to a buy."},
+  {t:"CAT", name:"Caterpillar", cur:815.00, tag:"watch", sup:790, res:900,
+    series:ramp([1055,1030,1000,965,930,895,865,845,838,835,828,815],70),
+    notes:["Price stair-stepped DOWN from ~$1,055 toward ~$815 — today's −3.3% extends a defined downtrend; each prior peak is lower, so this is not yet a reversal.",
+           "The 50-day SMA sits ABOVE price the whole way: the medium-term trend is still down until a base forms above it.",
+           "Support ~$790 is the next test; resistance ~$900 caps any bounce.",
+           "Context the chart can't show: even ~24% off its high, CAT trades ~31× forward earnings (vs a low-20s norm) with a $2.2B tariff drag — cheaper, but not yet cheap. The AI-power (Project Kilby) story is real but from June, not new."],
+    metrics:[["Price","~$815"],["Beta","1.61"],["Forward P/E","~31"],["Div yield","~0.78%"],["52-wk range","$411–$1,073"],["Target","~$981"]],
+    buy:14, total:28, verdict:"14 of 28 analysts rate CAT a Buy (12 Hold, 2 Sell). Record Q2 & AI tailwind, median target ~$981 — but ~31× fwd P/E + $2.2B tariff drag, and it just fell 3% on an up day. Watch."},
+  {t:"NVDA", name:"Nvidia", cur:216.85, tag:"watch", sup:205, res:236.54,
+    series:ramp([150,168,185,200,214,225,233,236,231,224,219,217],70),
+    notes:["A strong uptrend rode ABOVE both rising SMAs; the recent slip from ~$236 to ~$217 is a drift off the high, not a washout.",
+           "It tagged resistance / the 52-week high ~$236.5 then eased — buying near the top of a range is the opposite of buying a dip.",
+           "RSI ~58 has cooled from overbought into neutral — neither stretched nor washed out.",
+           "Two catalysts in one week: Aug-26 earnings (a ±10% gap is on the table) AND Jackson Hole, which hits high-beta names first. More ways to gap down."],
+    metrics:[["Price","$216.85"],["Beta","2.21"],["Forward P/E","~35"],["Short interest","~1.2%"],["RSI","~58"],["Target","~$305"]],
+    buy:59, total:64, verdict:"59 of 64 analysts would buy NVDA (Strong Buy) — but consensus can't price the binary Aug-26 print, 5 days out, in a Jackson-Hole week."},
+  {t:"JNJ", name:"Johnson & Johnson", cur:270.00, tag:"watch", sup:258, res:277,
+    series:ramp([230,238,246,252,258,263,269,275,276,272,269,270],70),
+    notes:["A steady defensive climb to a fresh ~$276 high, now consolidating just beneath it — the signature of a defensive compounding higher on a flight-to-quality bid.",
+           "Price is only ~2% under the $276.47 high: strength to respect, not a discount on offer today.",
+           "RSI ~68 is firm; a real dip-buy wants it cooling toward the 50s.",
+           "Context the chart can't show: ~31× P/E is elevated for a healthcare name. Support ~$258 is where a patient buyer would rather act."],
+    metrics:[["Price","~$270"],["Beta","~0.5"],["P/E","~31"],["Div yield","~2.0%"],["RSI","~68"],["52-wk high","$276.47"]],
+    buy:16, total:23, verdict:"16 of 23 analysts would buy JNJ — quality and raised guidance, but at ~2% off a 52-week high and ~31× earnings there's little margin of safety. Watch for a dip."},
+  {t:"MSFT", name:"Microsoft", cur:486.00, tag:"watch", sup:455, res:553.72,
+    series:ramp([385,405,430,455,478,495,505,500,490,482,479,486],70),
+    notes:["A near-vertical run pulled price FAR above the 50-day SMA — that 'extension' is exactly what overbought looks like on a chart, and it hasn't reset.",
+           "RSI ~75 is still above the 70 overbought line even after a wobbly week — a strong trend can stay stretched, but the entry risk is real.",
+           "As a long-duration megacap it's squarely exposed to a hawkish Jackson Hole, yet it keeps bouncing rather than pulling back.",
+           "The lesson: a bullish chart + a great company can still be a bad ENTRY. Patience waits for RSI toward the 40s–50s or a retest of the 50-day."],
+    metrics:[["Price","~$486"],["Beta","1.04"],["Forward P/E","~34"],["RSI","~75"],["52-wk high","$553.72"],["Target","~$570"]],
+    buy:50, total:56, verdict:"50 of 56 analysts would buy MSFT (Strong Buy) — bullish long-term, but the rating says nothing about today's still-overbought entry into a Fed-speech week."},
+  {t:"CVX", name:"Chevron", cur:206.00, tag:"watch", sup:190, res:214.71,
+    series:ramp([150,158,166,174,182,189,195,200,205,206,205,206],70),
+    notes:["Price climbs steadily from ~$150 to ~$206, staying ABOVE both rising SMAs — a healthy uptrend pressing the top of its range.",
+           "The 20-day SMA sits above the 50-day with both rising: momentum is up. Strength to respect, not a dip to buy.",
+           "Price is only ~4% under the resistance line at the 52-week high ($214.71) — near the ceiling, with little room to a ~$218 target.",
+           "Support ~$190 (near the rising 50-day) is where a patient buyer would step in. The Project Kilby AI-power deal (June) is a real long-term tailwind, but well-known and already priced."],
+    metrics:[["Price","$206.00"],["Beta","~0.5"],["Forward P/E","~15"],["Div yield","3.55%"],["RSI","~62"],["Target","~$218"]],
+    buy:18, total:25, verdict:"18 of 25 analysts would buy CVX (Buy consensus) — but near its 52-week high, only ~6% upside; a quality core holding to buy on a pullback, not to chase here."},
+];
+
+function buildChartSVG(s){
+  const W=560,H=320,padL=44,padR=14,padT=16,padB=26;
+  const data=s.series, n=data.length;
+  const sma=(arr,k)=>arr.map((_,i)=>{const a=arr.slice(Math.max(0,i-k+1),i+1);return a.reduce((x,y)=>x+y,0)/a.length;});
+  const s20=sma(data,20), s50=sma(data,50);
+  const lo=Math.min(...data,s.sup)*0.985, hi=Math.max(...data,s.res)*1.015;
+  const X=i=>padL+i*(W-padL-padR)/(n-1);
+  const Y=v=>padT+(hi-v)/(hi-lo)*(H-padT-padB);
+  const path=arr=>arr.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+  const gy=[lo+(hi-lo)*0.2,lo+(hi-lo)*0.5,lo+(hi-lo)*0.8];
+  const grid=gy.map(v=>`<line x1="${padL}" y1="${Y(v).toFixed(1)}" x2="${W-padR}" y2="${Y(v).toFixed(1)}" stroke="#26324a" stroke-width="1"/><text x="6" y="${(Y(v)+4).toFixed(1)}" fill="#8ba0c4" font-size="11">${v>=1000?Math.round(v):v.toFixed(0)}</text>`).join('');
+  const supY=Y(s.sup).toFixed(1), resY=Y(s.res).toFixed(1);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${s.t} illustrative price chart">
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#0b1322"/>
+    ${grid}
+    <line x1="${padL}" y1="${resY}" x2="${W-padR}" y2="${resY}" stroke="#ff6b6b" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.8"/>
+    <text x="${W-padR-4}" y="${(+resY-5)}" fill="#ff6b6b" font-size="11" text-anchor="end">resistance ${s.res}</text>
+    <line x1="${padL}" y1="${supY}" x2="${W-padR}" y2="${supY}" stroke="#3ddc97" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.8"/>
+    <text x="${W-padR-4}" y="${(+supY+14)}" fill="#3ddc97" font-size="11" text-anchor="end">support ${s.sup}</text>
+    <path d="${path(s50)}" fill="none" stroke="#c58af9" stroke-width="1.6" opacity="0.9"/>
+    <path d="${path(s20)}" fill="none" stroke="#ffcc66" stroke-width="1.4" opacity="0.9"/>
+    <path d="${path(data)}" fill="none" stroke="#5ac8fa" stroke-width="2.1"/>
+    <g font-size="11" fill="#8ba0c4">
+      <rect x="${padL+6}" y="${padT+4}" width="10" height="3" fill="#5ac8fa"/><text x="${padL+20}" y="${padT+9}">price</text>
+      <rect x="${padL+62}" y="${padT+4}" width="10" height="3" fill="#ffcc66"/><text x="${padL+76}" y="${padT+9}">20-day</text>
+      <rect x="${padL+122}" y="${padT+4}" width="10" height="3" fill="#c58af9"/><text x="${padL+136}" y="${padT+9}">50-day</text>
+    </g>
+  </svg>`;
+}
+const CHARTS={};
+STOCKS.forEach(s=>{ CHARTS[s.t]='data:image/svg+xml;utf8,'+encodeURIComponent(buildChartSVG(s)); });
+
+const TRACKER_SEED = STOCKS.map(s => ({t:s.t, sh:0, cb:s.cur, cp:s.cur}));
+
+(function(){
+  const box = document.getElementById("glossbox");
+  GLOSSARY.forEach(([term, def]) => {
+    const row = document.createElement("div"); row.className="grow";
+    const t = document.createElement("div"); t.className="gterm"; t.textContent=term;
+    const d = document.createElement("div"); d.className="gdef"; d.textContent=def;
+    row.appendChild(t); row.appendChild(d); box.appendChild(row);
+  });
+})();
+
+(function(){
+  const host = document.getElementById("chartblocks");
+  STOCKS.forEach(s => {
+    const wrap = document.createElement("div");
+    wrap.className="panel"; wrap.style.marginBottom="16px";
+    wrap.innerHTML = `
+      <h3 style="margin:0 0 10px">${s.t} · ${s.name}</h3>
+      <div class="chartrow">
+        <img alt="${s.t} price chart" src="${CHARTS[s.t]}">
+        <div>
+          <div class="guessbox">
+            <b>Make your own guess first.</b> Is this an uptrend, a downtrend, or a range?
+            Where's support? Is momentum stretched? Decide, then reveal.
+          </div>
+          <button class="reveal-btn" style="margin-top:12px">🔍 Reveal how to read this</button>
+          <div class="notes">
+            <ol>${s.notes.map(n=>`<li>${n}</li>`).join("")}</ol>
+          </div>
+        </div>
+      </div>`;
+    const btn = wrap.querySelector(".reveal-btn");
+    const notes = wrap.querySelector(".notes");
+    btn.addEventListener("click", () => {
+      notes.classList.toggle("open");
+      btn.textContent = notes.classList.contains("open")
+        ? "🙈 Hide notes" : "🔍 Reveal how to read this";
+    });
+    host.appendChild(wrap);
+  });
+})();
+
+(function(){
+  const host = document.getElementById("analystblocks");
+  STOCKS.forEach(s => {
+    const pct = Math.round(100*s.buy/s.total);
+    const el = document.createElement("div");
+    el.className="panel abox";
+    el.innerHTML = `
+      <h3 style="margin:0 0 8px">${s.t} · ${s.name}</h3>
+      <table>${s.metrics.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td></tr>`).join("")}</table>
+      <div class="ratestrip">
+        <div class="ratebar"><i style="width:${pct}%"></i></div>
+        <div class="cap"><b>${s.buy} of ${s.total} analysts would buy</b> · ${s.verdict}</div>
+      </div>`;
+    host.appendChild(el);
+  });
+})();
+
+(function(){
+  const tbody = document.querySelector("#ptable tbody");
+  const fmt = n => (n<0?"-$":"$")+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  function mkRow(r){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input class="c-t" value="${r.t}" style="width:80px"></td>
+      <td class="num"><input class="c-sh num" type="number" step="any" value="${r.sh}"></td>
+      <td class="num"><input class="c-cb num" type="number" step="any" value="${r.cb}"></td>
+      <td class="num"><input class="c-cp num" type="number" step="any" value="${r.cp}"></td>
+      <td class="num c-val">$0.00</td>
+      <td class="num c-gl">$0.00</td>
+      <td><button class="prow-del" title="remove">✕</button></td>`;
+    tr.querySelector(".prow-del").addEventListener("click", ()=>{tr.remove();recompute();});
+    tr.querySelectorAll("input").forEach(i=>i.addEventListener("input",recompute));
+    return tr;
+  }
+  function recompute(){
+    let val=0, gl=0;
+    document.querySelectorAll("#ptable tbody tr").forEach(tr=>{
+      const sh=parseFloat(tr.querySelector(".c-sh").value)||0;
+      const cb=parseFloat(tr.querySelector(".c-cb").value)||0;
+      const cp=parseFloat(tr.querySelector(".c-cp").value)||0;
+      const v=sh*cp, g=sh*(cp-cb);
+      val+=v; gl+=g;
+      tr.querySelector(".c-val").textContent=fmt(v);
+      const gc=tr.querySelector(".c-gl");
+      gc.textContent=(g>=0?"+":"")+fmt(g);
+      gc.style.color = g>0?"var(--green)":g<0?"var(--red)":"var(--mute)";
+    });
+    document.getElementById("pvalue").textContent=fmt(val);
+    const pg=document.getElementById("pgl");
+    pg.textContent=(gl>=0?"+":"")+fmt(gl);
+    pg.style.color = gl>0?"var(--green)":gl<0?"var(--red)":"var(--mute)";
+  }
+  TRACKER_SEED.forEach(r=>tbody.appendChild(mkRow(r)));
+  document.getElementById("addrow").addEventListener("click",()=>{
+    tbody.appendChild(mkRow({t:"",sh:0,cb:0,cp:0})); recompute();
+  });
+  recompute();
+})();
+
+(function(){
+  const btn=document.getElementById("lookbtn"), inp=document.getElementById("lookinput"),
+        note=document.getElementById("looknote");
+  function go(){
+    let q=inp.value.trim().replace(/^look up\s+/i,"").toUpperCase();
+    note.classList.add("show");
+    if(!q){ note.innerHTML="Type a ticker (e.g. <b>TSLA</b>), then copy the prompt below into a Claude chat."; return; }
+    note.innerHTML = `This saved file can't fetch <b>${q}</b> on its own. Copy this into a Claude chat to get a live section:<br><br>`+
+      `<code style="color:var(--accent)">look up ${q} for my Daily Market Scan</code><br><br>`+
+      `Claude will research ${q}'s live price, technicals, and analyst consensus and can add a matching section to this report.`;
+  }
+  btn.addEventListener("click",go);
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter")go();});
+})();
+
+(function(){
+  const map=[];
+  GLOSSARY.forEach(([term,def,aliases])=>{
+    (aliases||[term]).forEach(a=>map.push({alias:a, term, def}));
+  });
+  map.sort((a,b)=>b.alias.length-a.alias.length);
+  const esc=s=>s.replace(/[.*+?^${}()|[\]\\-]/g,"\\$&");
+  const pattern=new RegExp("(?<![\\w-])("+map.map(m=>esc(m.alias)).join("|")+")(?![\\w-])","gi");
+  const lookup={}; map.forEach(m=>{const k=m.alias.toLowerCase(); if(!lookup[k])lookup[k]=m;});
+
+  const SKIP=new Set(["SCRIPT","STYLE","BUTTON","INPUT","TEXTAREA","CODE","OPTION","H1","H2"]);
+  function walk(node){
+    if(node.nodeType===1){
+      if(SKIP.has(node.tagName)) return;
+      if(node.classList && (node.classList.contains("term")||node.classList.contains("gterm"))) return;
+      if(node.dataset && node.dataset.noterm) return;
+      const kids=[...node.childNodes]; kids.forEach(walk);
+    } else if(node.nodeType===3){
+      const txt=node.nodeValue;
+      if(!txt || !txt.trim() || txt.length<2) return;
+      pattern.lastIndex=0;
+      if(!pattern.test(txt)) return;
+      pattern.lastIndex=0;
+      const frag=document.createDocumentFragment();
+      let last=0, m;
+      while((m=pattern.exec(txt))!==null){
+        const hit=lookup[m[0].toLowerCase()];
+        if(m.index>last) frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+        if(hit){
+          const sp=document.createElement("span");
+          sp.className="term"; sp.textContent=m[0];
+          sp.dataset.term=hit.term; sp.dataset.def=hit.def;
+          frag.appendChild(sp);
+        } else {
+          frag.appendChild(document.createTextNode(m[0]));
+        }
+        last=m.index+m[0].length;
+      }
+      if(last<txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+      node.parentNode.replaceChild(frag,node);
+    }
+  }
+  walk(document.getElementById("report"));
+
+  const tip=document.getElementById("tip");
+  function show(e){
+    const el=e.target.closest(".term"); if(!el) return;
+    let def=el.dataset.def, term=el.dataset.term;
+    if(!def){
+      const hit=lookup[el.textContent.trim().toLowerCase()];
+      if(hit){def=hit.def; term=hit.term;}
+    }
+    if(!def) return;
+    tip.innerHTML="<b>"+(term||el.textContent)+"</b><br>"+def;
+    tip.style.display="block"; tip.style.opacity="1"; place(e);
+  }
+  function place(e){
+    const pad=14, w=tip.offsetWidth, h=tip.offsetHeight;
+    let x=e.clientX+pad, y=e.clientY+pad;
+    if(x+w>innerWidth-8) x=e.clientX-w-pad;
+    if(y+h>innerHeight-8) y=e.clientY-h-pad;
+    tip.style.left=Math.max(6,x)+"px"; tip.style.top=Math.max(6,y)+"px";
+  }
+  function hide(e){ if(!e.target.closest(".term")){tip.style.opacity="0";tip.style.display="none";} }
+  document.addEventListener("mouseover",show);
+  document.addEventListener("mousemove",e=>{if(tip.style.display==="block")place(e);});
+  document.addEventListener("mouseout",hide);
+})();
+</script>

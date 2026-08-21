@@ -70,4 +70,32 @@ Read: two days in, "don't chase strength" still paying — NVDA keeps easing int
 
 Summary 2026-08-20: 0 clean dip-buys (risk-off + hawkish Fed minutes; oil up on Iran; Jackson Hole/Warsh next week). Rising-rate risk pressures high-beta/high-multiple (NVDA, MSFT) and rate-sensitive HD. HD still closest to value. All six remain Watch. Prices approximate/directional, cross-checked ≥2 sources.
 
+---
+
+## Scorecard — 2026-08-20 picks graded on 2026-08-21 (1-day)
+
+| Ticker | Tag (8/20) | Ref $ | Now $ (8/21) | 1-day | Grade |
+|--------|-----------|-------|--------------|-------|-------|
+| CAT  | Watch | ~$843 | ~$815 | −3.3% | ✓✓ Best call — richly-valued (~32×), high-beta name fell hard ON an up day. Not chasing it paid. |
+| NVDA | Watch | ~$217.6 | ~$216.9 | −0.3% | ✓ Working — grinding lower into Aug-26 print. |
+| JNJ  | Watch | ~$272 | ~$270 | −0.7% | Flat — still near $276.47 high. Watch holds. |
+| HD   | Watch (closest) | ~$337 | ~$337 | ~flat | Flat — still closest to value; rate-headwind caveat into Jackson Hole. |
+| CVX  | Watch | ~$206 | ~$206 | ~flat | Flat — held oil bid; ~4% under high, not a dip. |
+| MSFT | Watch | ~$479 | ~$486 | +1.5% | Bounced with megacap tech, but RSI still ~75 (overbought). Chasing a bounce ≠ buying a dip. |
+
+Read: three days in, discipline still paying — CAT −3.3% on a green tape is the "expensive + high-beta = don't chase" thesis in action. Only opp. cost was MSFT +1.5% (an overbought bounce). Still 0 dip-buys.
+
+## Picks — 2026-08-21 run
+
+| Date | Ticker | Tag | Ref Price | Fits dip-buy style? | Notes |
+|------|--------|-----|-----------|---------------------|-------|
+| 2026-08-21 | HD   | Watch — closest to a dip-buy | ~$337 | Closest, but no — fair + rate headwind | ~19% below ~$418 high; ~23× fwd (fair); Q2 beat (comps +1.7%); div raised to $2.33/q. Beta 1.01, RSI ~58, target ~$377 (DA Davidson $377, +~11%). Trigger: low-$300s / ~$315, or dovish Jackson Hole. |
+| 2026-08-21 | CAT  | Watch — cheaper, not yet cheap | ~$815 | No — still ~31× fwd | Fell −3.3% on an up day; ~24% off $1,073 high. ~31× fwd vs low-20s norm; $2.2B tariff drag; beta 1.61. AI-power (Project Kilby) story real but from June, not new. Median target ~$981. Trigger: low-$700s (~25–28×) or base above 50-day. The name to watch next after HD. |
+| 2026-08-21 | NVDA | Watch | ~$216.85 | No — two binaries in one week | ~8% below $236.5 high; RSI ~58; beta 2.21. Earnings Aug 26 (5 days) + Jackson Hole same week. Target ~$305. Small only; wait for post-print. Levels: $205, then $190. |
+| 2026-08-21 | JNJ  | Watch | ~$270 | No — ~2% off high, ~31× P/E | Range 8/20 $267–$273; near $276.47 high. +6.6% Q2 rev, raised guidance; RSI ~68; beta ~0.5, ~2% yield. Trigger: ~$255–258 / RSI toward 50s. |
+| 2026-08-21 | MSFT | Watch | ~$486 | No — still overbought | +1.5% bounce; RSI still ~75; ~12% below $553.72 high. Beta 1.04, target ~$570. Trigger: RSI 40s–50s / retest 50-day. |
+| 2026-08-21 | CVX  | Watch | ~$206 | No — near 52-wk high | Held oil bid; ~4% under $214.71 high; RSI ~62; yield 3.55%, beta ~0.5. Kilby AI-power tailwind (June) already priced. Target ~$218 (~6% up). Trigger: ~$190 support. |
+
+Summary 2026-08-21: 0 clean dip-buys (narrow relief bounce after Thu's −700pt Dow rout; cautious into Jackson Hole/Warsh + NVDA earnings, both next week). CAT −3.3% validated the "too expensive" Watch; it's now the name to watch next after HD. All six remain Watch. Caught & excluded stale data: recurring bad HD/JNJ quote pair ($357.66/$262.55) and June-dated "CAT past $1,000 / Project Kilby" headlines (CAT actually ~$815). Prices approximate/directional, cross-checked ≥2 sources.
+
 <!-- Next run: read the rows above, compare Ref Price/date to then-current price, and grade each call in Section 3. Append new run rows below this line, do not overwrite. -->

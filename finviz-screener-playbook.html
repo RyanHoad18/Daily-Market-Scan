@@ -1,0 +1,587 @@
+<title>Finviz Screener Playbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column with a sticky section bar; each screen is a filter sheet (tab / filter / setting / why). */
+:root{
+  --bg:#f5f7fb; --panel:#ffffff; --panel2:#eef2f8; --line:#d7deea;
+  --fg:#111a2b; --mute:#55627a; --accent:#0a6fb8; --accent-soft:#e2effa;
+  --buy:#11845b; --watch:#a86a00; --case:#0a6fb8; --bad:#c23b3b;
+  --buy-bg:#e3f5ec; --watch-bg:#fbf0dc; --case-bg:#e2effa; --bad-bg:#fbe7e7;
+  --f-head:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a0f1a; --panel:#0f1625; --panel2:#151f33; --line:#26324a;
+  --fg:#e6ebf5; --mute:#93a4c3; --accent:#5ac8fa; --accent-soft:#12283d;
+  --buy:#3ddc97; --watch:#ffcc66; --case:#5ac8fa; --bad:#ff7b7b;
+  --buy-bg:#0f2a20; --watch-bg:#2b2310; --case-bg:#10263a; --bad-bg:#2e1414;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a0f1a; --panel:#0f1625; --panel2:#151f33; --line:#26324a;
+  --fg:#e6ebf5; --mute:#93a4c3; --accent:#5ac8fa; --accent-soft:#12283d;
+  --buy:#3ddc97; --watch:#ffcc66; --case:#5ac8fa; --bad:#ff7b7b;
+  --buy-bg:#0f2a20; --watch-bg:#2b2310; --case-bg:#10263a; --bad-bg:#2e1414;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15.5px/1.65 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto;padding-block:28px 80px}
+h1,h2,h3{font-family:var(--f-head);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(28px,5vw,40px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:26px;font-weight:650;margin-bottom:10px}
+h3{font-size:19px;font-weight:600}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--accent)}
+.eyebrow{font:500 12px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.lead{color:var(--mute);font-size:17px}
+.mute{color:var(--mute)}
+small,.small{font-size:13px}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+
+header.top{padding-block:8px 18px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.asof{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font:500 12.5px/1 var(--f-mono);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 11px;color:var(--mute)}
+.chip b{color:var(--fg);font-weight:500}
+
+nav.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  display:flex;gap:6px;overflow-x:auto;padding-block:10px;margin-bottom:10px;scrollbar-width:thin}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav.bar a{flex:none;font-size:13px;text-decoration:none;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:var(--panel)}
+nav.bar a:hover,nav.bar a:focus-visible{color:var(--fg);border-color:var(--accent);outline:none}
+
+section{padding-block:34px 6px;scroll-margin-top:64px}
+.grid{display:grid;gap:14px}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
+.callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:14px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.callout.warn{border-color:var(--watch);background:var(--watch-bg)}
+.callout.bad{border-color:var(--bad);background:var(--bad-bg)}
+.callout p:last-child{margin-bottom:0}
+
+/* tags */
+.tag{display:inline-block;font:600 11.5px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;border-radius:6px}
+.tag.buy{color:var(--buy);background:var(--buy-bg)}
+.tag.watch{color:var(--watch);background:var(--watch-bg)}
+.tag.case{color:var(--case);background:var(--case-bg)}
+
+/* pick cards */
+.pick h3{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.tick{font:500 13px var(--f-mono);color:var(--mute)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 12px;font-size:14px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.bar4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0 4px}
+.bar4 span{font:500 10.5px/1.2 var(--f-mono);text-align:center;padding:6px 2px;border-radius:5px;background:var(--panel2);color:var(--mute)}
+.bar4 span.ok{background:var(--buy-bg);color:var(--buy)}
+.bar4 span.no{background:var(--bad-bg);color:var(--bad)}
+.trigger{font-size:14px;border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+.trigger b{color:var(--fg)}
+ul.tight{margin:6px 0 10px;padding-left:18px}
+ul.tight li{margin:3px 0}
+
+/* screen sheets */
+.screen{margin-top:18px}
+.screen header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.screen .sub{color:var(--mute);font-size:14px;margin-top:4px}
+.copy{font:500 12.5px var(--f-mono);border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:8px;padding:7px 11px;cursor:pointer}
+.copy:hover,.copy:focus-visible{border-color:var(--accent);outline:none}
+.tbl{overflow-x:auto;margin:6px 0 10px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 11.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+td.tab{font:500 11.5px var(--f-mono);color:var(--mute);white-space:nowrap}
+td.set{white-space:nowrap}
+.dd{font:500 12.5px var(--f-mono);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:2px 7px;color:var(--fg)}
+.lesson{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:6px}
+.lesson > div{background:var(--panel2);border-radius:10px;padding:12px 14px;font-size:14px;min-width:0}
+.lesson h4{font:600 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px;color:var(--accent)}
+.lesson p{margin:0 0 6px}
+.num{font-variant-numeric:tabular-nums}
+
+ol.steps{padding-left:20px;margin:8px 0}
+ol.steps li{margin:8px 0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+footer p{max-width:none}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="eyebrow">Daily Market Scan · Screener Playbook</div>
+  <h1>Finviz Screener Playbook</h1>
+  <p class="lead" style="margin-top:10px">Ten Finviz screens, one for each type of industry, with settings an experienced analyst would use and the reason behind every number. Below that is a straight verdict on your four picks (gold, Oracle, SpaceX, Anthropic) before you put $500–$750 to work.</p>
+  <div class="asof">
+    <span class="chip">Data as of <b>Nov 27–30, 2026</b></span>
+    <span class="chip">Dip-buys today <b>0 of 4</b></span>
+    <span class="chip">Figures <b>approximate</b></span>
+  </div>
+</header>
+
+<nav class="bar" aria-label="Sections">
+  <a href="#picks">Your 4 picks</a>
+  <a href="#plan">$500–750 plan</a>
+  <a href="#how">How screens work</a>
+  <a href="#bench">Sector yardsticks</a>
+  <a href="#s-software">Software</a>
+  <a href="#s-semis">Semis</a>
+  <a href="#s-gold">Gold miners</a>
+  <a href="#s-aero">Aero &amp; space</a>
+  <a href="#s-energy">Energy</a>
+  <a href="#s-banks">Banks</a>
+  <a href="#s-health">Healthcare</a>
+  <a href="#s-staples">Staples</a>
+  <a href="#s-indus">Industrials</a>
+  <a href="#s-dip">Dip finder</a>
+  <a href="#check">After the screen</a>
+  <a href="#gloss">Glossary</a>
+</nav>
+
+<!-- ============ PICKS ============ -->
+<section id="picks">
+  <div class="eyebrow">Part 1</div>
+  <h2>Your four picks, checked against the house dip-buy bar</h2>
+  <p>A <b>Buy the Dip</b> needs all four boxes ticked: an established, sound company; a real pullback; a reasonable valuation after the drop; and no disqualifying risk. Today none of your four clears all four, and that is a normal result. The bar exists so you don't buy on excitement alone.</p>
+
+  <div class="callout warn"><p><b>Conflict of interest:</b> I'm Claude, and Anthropic makes me. Treat everything I say about Anthropic stock (ANT) with extra skepticism, and check it against independent sources. I've applied the same rules to ANT as to the other three.</p></div>
+
+  <div class="grid two">
+    <!-- Gold -->
+    <article class="panel pick">
+      <h3><span>Gold <span class="tick">spot · GLDM / IAU / GLD</span></span><span class="tag watch">Watch</span></h3>
+      <div class="bar4" aria-label="Dip-buy bar"><span class="ok">Quality asset</span><span class="ok">Pulled back</span><span>No P/E</span><span class="no">Fed Dec 9</span></div>
+      <dl class="kv">
+        <dt>Price</dt><dd>~$3,650–3,675/oz (Kitco, JM Bullion, Reuters)</dd>
+        <dt>Record</dt><dd>$5,589 on Jan 28 → now ~34% below</dd>
+        <dt>Recent low</dt><dd>~$3,426 on Nov 25 (15-month low), then bounced</dd>
+        <dt>Trend</dt><dd>Third straight monthly loss (−5.4% in Nov)</dd>
+        <dt>Why it fell</dt><dd>Real yields up (10-yr real 2.66% → 2.88% in Nov), stronger dollar, bets on a Fed hike, ETF outflows</dd>
+      </dl>
+      <p class="small">Gold has no earnings, so P/E doesn't apply. It's a <b>hedge</b> against inflation and crisis, not a growth asset. Its biggest enemy is high real interest rates: holding gold pays nothing, so when safe bonds pay more, gold gets less attractive.</p>
+      <div class="trigger"><b>Becomes a buy when:</b> the Fed's Dec 9 decision is out and gold holds above the ~$3,425 Nov 25 low. Buy in two halves rather than all at once. Use a low-fee ETF (GLDM ~0.10%, IAU ~0.25%, GLD ~0.40% a year; check current fees). Gold miners (GDX ~$78.89) move roughly 2–3× as much as gold in either direction.</div>
+      <p class="small mute" style="margin-top:8px">If by “gold” you meant Barrick: its old ticker was GOLD. Look it up by name, since the ticker has changed.</p>
+    </article>
+
+    <!-- Oracle -->
+    <article class="panel pick">
+      <h3><span>Oracle <span class="tick">ORCL</span></span><span class="tag watch">Watch</span></h3>
+      <div class="bar4"><span class="ok">Established</span><span class="ok">−57% off high</span><span class="ok">~13× fwd</span><span class="no">Debt + earnings</span></div>
+      <dl class="kv">
+        <dt>Price</dt><dd>$107.13 close Nov 27; ~$108.40 premarket Nov 30</dd>
+        <dt>52-wk range</dt><dd>$99.34 (Nov 25) – $250.25 (Jun 1): ~57% below high, ~8% above low</dd>
+        <dt>Forward P/E</dt><dd>~12.5–13.1× (StockAnalysis / TradingView). Software peers usually trade at 25–35×</dd>
+        <dt>Free cash flow</dt><dd>−$23.7B in FY26; capex $55.7B (+162%)</dd>
+        <dt>Debt</dt><dd>~$167B including leases. S&amp;P cut it to BBB− on Jul 9, one notch above junk</dd>
+        <dt>Concentration</dt><dd>~Half of its $664B backlog is reportedly tied to OpenAI</dd>
+        <dt>Dilution</dt><dd>$20B raise announced Nov 2; stock fell ~9% the next day</dd>
+        <dt>Next event</dt><dd>FQ2 earnings expected ~Dec 9–14 (date not yet confirmed)</dd>
+      </dl>
+      <p class="small">This is the closest of your four to a real dip. It's cheap on earnings and down hard. But a low P/E doesn't mean much when the company spends far more cash than it brings in and depends heavily on one customer. The market is asking whether the AI data-center bet pays off before the debt becomes a problem. Earnings in about 10 days is a <b>binary event</b> that could move the stock 15%+ either way.</p>
+      <div class="trigger"><b>Becomes a buy when:</b> the December report shows capex and financing needs aren't growing, the backlog keeps turning into revenue, and the stock holds above the $99 low afterwards (ideally back above its 50-day average). Start small, because it's swinging like a high-beta stock right now.</div>
+    </article>
+
+    <!-- SpaceX -->
+    <article class="panel pick">
+      <h3><span>SpaceX <span class="tick">SPCX</span></span><span class="tag case">Case Study</span></h3>
+      <div class="bar4"><span class="ok">Real business</span><span class="ok">−41% off high</span><span class="no">~54–58× sales</span><span class="no">Lock-ups</span></div>
+      <dl class="kv">
+        <dt>Price</dt><dd>$133.59 close Nov 27 (Investing.com, TradingView), just under the $135 IPO price</dd>
+        <dt>Range</dt><dd>$104.83 – $225.64 since the Jun 12 listing</dd>
+        <dt>Valuation</dt><dd>~54–58× trailing sales. Aerospace/defense primes trade near ~2× sales</dd>
+        <dt>Fair-value views</dt><dd>Morningstar ~$70; analyst average ~$250 (many of those analysts work at banks that underwrote the IPO)</dd>
+        <dt>Supply risk</dt><dd>Staggered insider lock-ups; one source points to a ~Dec 8 release (not confirmed)</dd>
+      </dl>
+      <p class="small">An excellent company and an expensive stock can both be true. At ~55× sales, the price already assumes years of near-perfect growth from Starlink and launch. The 41% drop came from a hype-driven peak, so it doesn't create a margin of safety. Also, analyst targets from IPO underwriters lean bullish because those banks earn fees from the deal.</p>
+      <div class="trigger"><b>Lesson:</b> I can't justify a "cheap enough" price from the fundamentals yet. If you want exposure anyway, treat it as a speculative position: at most ~10% of this money, after the December lock-up supply has hit the market.</div>
+    </article>
+
+    <!-- Anthropic -->
+    <article class="panel pick">
+      <h3><span>Anthropic <span class="tick">ANT</span></span><span class="tag case">Case Study</span></h3>
+      <div class="bar4"><span class="ok">Real business</span><span class="no">7 days old</span><span class="no">~35× sales</span><span class="no">Unlock waves</span></div>
+      <dl class="kv">
+        <dt>Price</dt><dd>~$88.91–91.88 (TradingView / Investing.com disagree; check live)</dd>
+        <dt>IPO</dt><dd>Priced at $83 on Nov 18; opened $111.50 on Nov 19, closed day one ~$97</dd>
+        <dt>Valuation</dt><dd>~35× trailing sales (Forbes). One source only, so treat it as rough</dd>
+        <dt>Lock-ups</dt><dd>Staggered insider releases begin ~1 month after listing, with more waves ~48, 62 and 76 days in (mid-Dec to early Feb)</dd>
+        <dt>Technicals</dt><dd>Not meaningful yet. There isn't enough trading history for RSI or moving averages</dd>
+      </dl>
+      <p class="small">Brand-new IPOs often drift as early insiders become free to sell. A typical pattern is a first-day pop, then a slide or sideways stretch through the lock-up expiries, then the first earnings reports set the real price. You'd be buying with zero public earnings reports and billions of shares still to be unlocked.</p>
+      <div class="trigger"><b>Worth reconsidering when:</b> it has reported at least one quarter as a public company, most unlock waves have passed (~Feb 2027), and the price has formed a base instead of sliding. Same speculative cap as SpaceX, and pick one of the two rather than both.</div>
+    </article>
+  </div>
+
+  <div class="callout"><p><b>A pattern in your list:</b> Oracle, Anthropic and (partly) SpaceX are all bets on AI and tech infrastructure, so they tend to move together. When AI stocks sold off this month, all three fell. That makes four names closer to two bets. Real diversification means owning things that don't fall for the same reason at the same time. Of your four, only gold does that.</p></div>
+</section>
+
+<!-- ============ PLAN ============ -->
+<section id="plan">
+  <div class="eyebrow">Part 2</div>
+  <h2>A disciplined way to deploy $500–$750</h2>
+  <p>This is an example framework to learn from, not personal financial advice. A common setup for people with limited capital is <b>core and satellite</b>: most of the money goes into something broad and boring, and a small slice goes into the ideas you're excited about. One bad stock can then hurt but not wreck you.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Bucket</th><th>Share of $600 example</th><th>What</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td>Core</td><td class="num">~50% · $300</td><td>Broad index ETF (S&amp;P 500 or total market) <i>or</i> a T-bill / money-market fund while you wait</td><td>Any time; it's the default</td></tr>
+      <tr><td>Hedge</td><td class="num">~15% · $90</td><td>Low-fee gold ETF</td><td>Two halves, after Dec 9, if the Nov 25 low holds</td></tr>
+      <tr><td>Value idea</td><td class="num">~20–25% · $120–150</td><td>Oracle</td><td>Only if the post-earnings trigger above is met</td></tr>
+      <tr><td>Speculative</td><td class="num">≤10% · ≤$60</td><td>SpaceX <i>or</i> Anthropic, one of them</td><td>After the lock-up waves, ideally after a public earnings report</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="tight small">
+    <li><b>Use fractional shares</b> so a $60 slice still buys real exposure. Avoid margin and options at this stage.</li>
+    <li><b>Cash waiting for a trigger is a position too.</b> In a T-bill fund it earns interest while you wait.</li>
+    <li><b>Write down your reason and your exit before you buy</b> (for example, "sell if Oracle closes below $95"). This turns a hunch into a plan you can grade later in the picks log.</li>
+  </ul>
+</section>
+
+<!-- ============ HOW ============ -->
+<section id="how">
+  <div class="eyebrow">Part 3</div>
+  <h2>How a screener actually works (and what it can't do)</h2>
+  <div class="grid two">
+    <div class="panel">
+      <h3 style="margin-bottom:8px">Setting it up in Finviz</h3>
+      <ol class="steps small">
+        <li>Open <b>Screener</b>. Filters sit in tabs: <span class="dd">Descriptive</span> (sector, industry, size, volume), <span class="dd">Fundamental</span> (valuation, growth, margins, debt), <span class="dd">Technical</span> (trend, RSI, 52-week position). <span class="dd">All</span> shows everything at once.</li>
+        <li>Pick each setting from the dropdowns below. If an exact value isn't offered, choose the nearest <i>stricter</i> one. (Finviz Elite allows custom ranges; the free version uses presets.)</li>
+        <li>With a free account, open <b>My Presets → Save Screen</b> so each industry screen is one tap away.</li>
+        <li>Switch the results view between <span class="dd">Valuation</span>, <span class="dd">Financial</span> and <span class="dd">Technical</span> and tap a column header to sort. Sorting by forward P/E or ROE quickly puts the best candidates on top.</li>
+        <li>Use <b>Groups → Industry → Valuation</b> to see each industry's live average P/E, forward P/E, PEG and P/S. This is how you answer "what P/E is normal for tech?" with today's numbers.</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h3 style="margin-bottom:8px">Three rules veterans follow</h3>
+      <p class="small"><b>1. A screen is a filter, not a verdict.</b> It removes obvious bad fits so you can spend research time on the 10–40 names left. Every survivor still goes through the 6-step check in Part 5.</p>
+      <p class="small"><b>2. Every industry has its own yardsticks.</b> A 30× P/E is normal for software and expensive for a bank. Banks run on debt by design, and miners live or die by commodity prices. That's why each screen below uses different filters, and some filters are left out on purpose.</p>
+      <p class="small"><b>3. Quality first, then price.</b> The screens filter for business quality (margins, returns on capital, balance sheet) before valuation. A cheap stock in a bad business usually stays cheap, which is called a "value trap."</p>
+    </div>
+  </div>
+  <div class="callout"><p><b>Base filters on every screen</b> (Descriptive tab): <span class="dd">Average Volume: Over 500K</span> so you can buy and sell without a wide price gap, and <span class="dd">Price: Over $5</span> to skip penny stocks. Optionally add <span class="dd">Country: USA</span> to keep to US companies with US reporting standards.</p></div>
+</section>
+
+<!-- ============ BENCH ============ -->
+<section id="bench">
+  <div class="eyebrow">Part 4</div>
+  <h2>Sector yardsticks: what “normal” looks like</h2>
+  <p>These are typical long-run ranges to build intuition, not live data. Check today's numbers on Finviz <b>Groups → Valuation</b> before every decision, because sector averages move with the market.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Sector</th><th>Typical fwd P/E</th><th>Typical gross margin</th><th>The number that matters most</th></tr></thead>
+    <tbody>
+      <tr><td>Software</td><td class="num">25–35×</td><td class="num">70–80%</td><td>Revenue growth + FCF margin ("Rule of 40")</td></tr>
+      <tr><td>Semiconductors</td><td class="num">18–30× (cyclical)</td><td class="num">45–65%</td><td>Where we are in the chip cycle; inventory levels</td></tr>
+      <tr><td>Gold miners</td><td class="num">12–18×</td><td>varies with gold</td><td>All-in sustaining cost (AISC) vs. gold price</td></tr>
+      <tr><td>Aerospace &amp; defense</td><td class="num">18–25×</td><td class="num">15–25%</td><td>Backlog and book-to-bill</td></tr>
+      <tr><td>Energy (oil &amp; gas)</td><td class="num">10–14×</td><td>volatile</td><td>Free-cash-flow yield, breakeven oil price</td></tr>
+      <tr><td>Banks</td><td class="num">10–13×</td><td>n/a</td><td>Price/Book vs. ROE</td></tr>
+      <tr><td>Pharma / devices</td><td class="num">13–17× / 22–28×</td><td class="num">65–80%</td><td>Pipeline and patent expiries</td></tr>
+      <tr><td>Consumer staples</td><td class="num">18–22×</td><td class="num">30–50%</td><td>Pricing power, dividend safety</td></tr>
+      <tr><td>Industrials</td><td class="num">18–23×</td><td class="num">25–35%</td><td>Margins through the cycle, backlog</td></tr>
+      <tr><td>S&amp;P 500 overall</td><td class="num">~19–23×</td><td>—</td><td>Your benchmark for "expensive"</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ SCREENS ============ -->
+<section id="screens" style="padding-bottom:0">
+  <div class="eyebrow">Part 5 · The screens</div>
+  <h2>Ten screens, setting by setting</h2>
+  <p class="mute">Each sheet lists the Finviz tab, the filter, the dropdown value, and why it's there. The <b>Copy settings</b> button copies a plain list you can keep in your notes app.</p>
+</section>
+
+<section id="s-software" class="screen" data-name="Software & Cloud — Quality Compounder">
+  <div class="panel">
+    <header><div><h3>1 · Software &amp; Cloud: “Quality Compounder”</h3><div class="sub">Profitable software companies growing at least 10% a year, without a stretched balance sheet.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Industry</td><td class="set"><span class="dd">Software - Infrastructure</span></td><td>Run again with <span class="dd">Software - Application</span>. Infrastructure is databases and cloud plumbing; Application is products end users touch.</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Mid (over $2bln)</span></td><td>Small software companies often burn cash and depend on raising money.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Forward P/E</td><td class="set"><span class="dd">Under 35</span></td><td>Growth earns a premium, but above ~35× you're paying for hype. Use <b>Profitable (&gt;0)</b> first if you want to see everything that makes money.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>PEG</td><td class="set"><span class="dd">Under 2</span></td><td>P/E divided by growth rate. Under 2 means the price is reasonable relative to how fast earnings grow.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Sales growth past 5 years</td><td class="set"><span class="dd">Over 10%</span></td><td>A track record of growth, not one good year.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>EPS growth next year</td><td class="set"><span class="dd">Over 10%</span></td><td>Analysts expect growth to continue.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Gross Margin</td><td class="set"><span class="dd">Over 60%</span></td><td>Real software keeps 70–80¢ of each sales dollar. Below 60% usually means a lot of hardware or services mixed in.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Operating Margin</td><td class="set"><span class="dd">Over 15%</span></td><td>Shows the business has scale and isn't spending everything on sales and marketing.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Return on Equity</td><td class="set"><span class="dd">Over +15%</span></td><td>Management turns shareholder money into profit efficiently.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>LT Debt/Equity</td><td class="set"><span class="dd">Under 1</span></td><td>Software shouldn't need much debt.</td></tr>
+      <tr><td class="tab">Technical</td><td>RSI (14)</td><td class="set"><span class="dd">Not Overbought (&lt;60)</span></td><td>Skips names that just ran up hard (like MSFT at RSI 78 in August).</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>Learn</h4><p><b>Rule of 40:</b> revenue growth % + free-cash-flow margin % should be at least 40. A company growing 25% with a 20% FCF margin scores 45, which is healthy. You calculate it from the quote page; Finviz has no filter for it.</p></div>
+      <div><h4>Trap</h4><p>Stock-based compensation is a real cost that "adjusted" earnings leave out, so a cheap-looking P/E can mislead. Always check <b>P/FCF</b> on the quote page too.</p></div>
+      <div><h4>Your pick</h4><p>Oracle <b>fails</b> this screen on LT Debt/Equity by a wide margin and has negative free cash flow. That one failed filter is exactly the risk the market is pricing in.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-semis" class="screen" data-name="Semiconductors — Cycle-Aware Leaders">
+  <div class="panel">
+    <header><div><h3>2 · Semiconductors: “Cycle-Aware Leaders”</h3><div class="sub">Chip makers with fat margins and the cash to survive the next downturn.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Industry</td><td class="set"><span class="dd">Semiconductors</span></td><td>Run again with <span class="dd">Semiconductor Equipment &amp; Materials</span> for the companies that sell the "picks and shovels."</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Mid (over $2bln)</span></td><td>Scale matters in an industry with huge factory costs.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Forward P/E</td><td class="set"><span class="dd">Under 30</span></td><td>Use <i>forward</i>, not trailing. See the trap below.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>PEG</td><td class="set"><span class="dd">Under 2</span></td><td>Growth-adjusted valuation.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>EPS growth next year</td><td class="set"><span class="dd">Over 15%</span></td><td>The cycle should be pointing up.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Gross Margin</td><td class="set"><span class="dd">Over 45%</span></td><td>High margins mean pricing power: chips customers can't easily get elsewhere.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Operating Margin</td><td class="set"><span class="dd">Over 20%</span></td><td>Separates leaders from commodity players.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Current Ratio</td><td class="set"><span class="dd">Over 2</span></td><td>Twice as many short-term assets as short-term bills. Chip downturns are brutal, so cash on hand matters.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Debt/Equity</td><td class="set"><span class="dd">Under 0.5</span></td><td>Low debt to ride out the bad years.</td></tr>
+      <tr><td class="tab">Technical</td><td>Beta</td><td class="set"><span class="dd">Under 2</span></td><td>Semis are volatile; this cuts the wildest swingers. Expect most results to have a beta of 1.3–1.9.</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>Learn</h4><p>Semis are <b>cyclical</b>: demand booms, factories over-build, prices crash, and the cycle repeats. Ask where we are in the cycle before you ask whether a stock is cheap.</p></div>
+      <div><h4>Trap</h4><p><b>The cyclical P/E trap:</b> at the peak, earnings are inflated, so P/E looks <i>low</i>, right before the drop. At the bottom, P/E looks sky-high just as things turn. With cyclicals, a low P/E can be a warning sign.</p></div>
+      <div><h4>Sizing</h4><p>Beta 1.8 means the stock tends to move ~1.8× as much as the market. Use smaller positions in high-beta names.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-gold" class="screen" data-name="Gold Miners — Low-Cost Producers">
+  <div class="panel">
+    <header><div><h3>3 · Gold &amp; Precious Metals: “Low-Cost Producers”</h3><div class="sub">Miners that make money even if gold keeps falling. This screen ties directly to your gold idea.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Industry</td><td class="set"><span class="dd">Gold</span></td><td>Also try <span class="dd">Other Precious Metals &amp; Mining</span> (silver, platinum).</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Mid (over $2bln)</span></td><td>Small "junior" miners are often exploration stories that haven't produced anything yet.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Forward P/E</td><td class="set"><span class="dd">Under 20</span></td><td>Miners deserve lower multiples because their profits depend on a price they don't control.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>P/FCF</td><td class="set"><span class="dd">Under 20</span></td><td>Mining eats cash. Free cash flow is the honest profit number here.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Operating Margin</td><td class="set"><span class="dd">Over 20%</span></td><td>A rough stand-in for low production costs.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Debt/Equity</td><td class="set"><span class="dd">Under 0.5</span></td><td>Indebted miners get crushed when the metal price falls.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Current Ratio</td><td class="set"><span class="dd">Over 1.5</span></td><td>Cash cushion.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>EPS growth next year</td><td class="set"><span class="dd">Positive (&gt;0%)</span></td><td>Production should be steady or growing.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Dividend Yield</td><td class="set"><span class="dd">Positive (&gt;0%)</span></td><td>Optional. A dividend suggests a mature, cash-producing miner.</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>Learn</h4><p><b>AISC</b> (all-in sustaining cost) is what a miner spends per ounce, all costs in. Margin = gold price − AISC. With gold near $3,670, a miner at $1,500 AISC keeps ~$2,170/oz, while one at $2,800 keeps ~$870. If gold drops $500, the first barely notices and the second loses over half its margin. AISC is in each earnings release, not on Finviz.</p></div>
+      <div><h4>Trap</h4><p><b>Leverage cuts both ways.</b> Miners amplify gold's moves. After gold's ~34% fall from January, many miners fell further. Also check where the mines are: some countries carry nationalization and political risk.</p></div>
+      <div><h4>Metal vs. miners</h4><p>A gold ETF tracks the metal with no company risk. Miners add business risk but can pay dividends. For a beginner hedge, the metal ETF is the cleaner choice.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-aero" class="screen" data-name="Aerospace, Defense & Space">
+  <div class="panel">
+    <header><div><h3>4 · Aerospace, Defense &amp; Space: “Backlog Builders”</h3><div class="sub">Profitable contractors with steady government and airline demand. This is the grown-up way to own the space theme.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Industry</td><td class="set"><span class="dd">Aerospace &amp; Defense</span></td><td>Includes defense primes, aircraft parts suppliers, and newer space names.</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Mid (over $2bln)</span></td><td>Big contracts go to companies with scale.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Forward P/E</td><td class="set"><span class="dd">Under 30</span></td><td>Defense usually trades in the high teens to mid-20s. 30 leaves room for quality suppliers.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Sales growth past 5 years</td><td class="set"><span class="dd">Over 5%</span></td><td>Steady growth. Defense isn't fast, but it's durable.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>EPS growth next year</td><td class="set"><span class="dd">Over 5%</span></td><td>Earnings are expected to rise.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Operating Margin</td><td class="set"><span class="dd">Over 10%</span></td><td>Government contracts have thin but stable margins. Over 10% filters out the strugglers.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Return on Equity</td><td class="set"><span class="dd">Over +15%</span></td><td>Efficient capital use.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Current Ratio</td><td class="set"><span class="dd">Over 1</span></td><td>Can pay near-term bills. A Debt/Equity filter is skipped on purpose (see the trap below).</td></tr>
+      <tr><td class="tab">Technical</td><td>Beta</td><td class="set"><span class="dd">Under 1.5</span></td><td>Keeps the steady contractors and drops the speculative rocket startups.</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>Learn</h4><p><b>Backlog and book-to-bill:</b> backlog is signed orders not yet delivered. Book-to-bill = new orders ÷ revenue. Above 1.0 means the order book is growing. Find both in earnings releases.</p></div>
+      <div><h4>Trap</h4><p>Defense primes often show high or even negative equity because they buy back lots of stock, which makes Debt/Equity look scary when it isn't. That's why this screen uses Current Ratio instead.</p></div>
+      <div><h4>Your pick</h4><p>SPCX won't pass the P/E filter, and that's the lesson. Primes trade around ~2× sales and SpaceX around ~55×. To screen speculative space names, use a separate watchlist: P/S, cash on hand, and cash burn ("how many years of cash are left?").</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-energy" class="screen" data-name="Energy — Cash-Flow Machines">
+  <div class="panel">
+    <header><div><h3>5 · Energy (Oil &amp; Gas): “Cash-Flow Machines”</h3><div class="sub">Producers that generate cash at today's prices and pay you while you wait.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Sector</td><td class="set"><span class="dd">Energy</span></td><td>Narrow with Industry <span class="dd">Oil &amp; Gas Integrated</span> (Exxon-type giants) or <span class="dd">Oil &amp; Gas E&amp;P</span> (drillers).</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Mid (over $2bln)</span></td><td>Bigger producers survive oil crashes.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Forward P/E</td><td class="set"><span class="dd">Under 15</span></td><td>Energy normally trades at low multiples because profits swing with oil prices.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>P/FCF</td><td class="set"><span class="dd">Under 15</span></td><td>Means a free-cash-flow yield of roughly 7% or more. This is the metric energy investors watch most closely.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Debt/Equity</td><td class="set"><span class="dd">Under 0.5</span></td><td>In the 2015 and 2020 crashes, the indebted drillers went bankrupt.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Dividend Yield</td><td class="set"><span class="dd">Over 2%</span></td><td>Energy companies return a lot of cash to shareholders.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Payout Ratio</td><td class="set"><span class="dd">Under 70%</span></td><td>The dividend is covered by earnings with room to spare.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Return on Equity</td><td class="set"><span class="dd">Over +10%</span></td><td>Profitable across the cycle.</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>Learn</h4><p><b>Breakeven oil price:</b> the oil price at which a company covers its costs and dividend. A breakeven of $40 with oil at $65 is a big cushion. Companies state it in investor presentations.</p></div>
+      <div><h4>Trap</h4><p>Like semis, energy is cyclical: the lowest P/E often shows up near peak oil prices. Judge it by free cash flow at a <i>conservative</i> oil price.</p></div>
+      <div><h4>From your log</h4><p>Aug 18: CVX at ~$202 was near its 52-week high, so it was a Watch, not a dip. This screen finds quality. You still have to check the price.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-banks" class="screen" data-name="Banks — Profitable & Fairly Priced">
+  <div class="panel">
+    <header><div><h3>6 · Banks: “Profitable &amp; Fairly Priced”</h3><div class="sub">Banks earning solid returns, priced sensibly against their book value.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Industry</td><td class="set"><span class="dd">Banks - Regional</span></td><td>Run again with <span class="dd">Banks - Diversified</span> for the giants (JPM, BAC).</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Mid (over $2bln)</span></td><td>Tiny banks carry concentrated local loan risk.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>P/E</td><td class="set"><span class="dd">Under 15</span></td><td>Banks normally trade at 10–13×.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>P/B</td><td class="set"><span class="dd">Under 2</span></td><td><b>The most important bank metric.</b> Book value is roughly what the bank would be worth if it were wound down.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Return on Equity</td><td class="set"><span class="dd">Over +10%</span></td><td>A bank's ROE tells you how much P/B it deserves.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Dividend Yield</td><td class="set"><span class="dd">Over 2%</span></td><td>Healthy banks pay dividends.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Payout Ratio</td><td class="set"><span class="dd">Under 50%</span></td><td>Keeps capital to absorb loan losses.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>EPS growth next year</td><td class="set"><span class="dd">Positive (&gt;0%)</span></td><td>Earnings stable or rising.</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>Learn</h4><p><b>P/B vs. ROE:</b> a bank earning 15% ROE can justify ~2× book; one earning 8% deserves ~1× or less. Look for a high ROE at a modest P/B. Also check ROA (above 1% is good) and the efficiency ratio (below 60% is good) in earnings releases.</p></div>
+      <div><h4>What's left out, on purpose</h4><p>No gross margin, current ratio or debt/equity filters. Deposits count as debt on a bank's books because borrowing and lending is the business. Those filters would wrongly reject every bank.</p></div>
+      <div><h4>Trap</h4><p>P/B under 1 can be a bargain or a warning about bad loans the market already sees. Check charge-offs and commercial real-estate exposure.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-health" class="screen" data-name="Healthcare — Pharma & Devices">
+  <div class="panel">
+    <header><div><h3>7 · Healthcare (Pharma &amp; Devices): “Durable Earners”</h3><div class="sub">Profitable drug and device makers. Biotech is left out on purpose.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Industry</td><td class="set"><span class="dd">Drug Manufacturers - General</span></td><td>Run again with <span class="dd">Medical Devices</span>, and raise Forward P/E to <span class="dd">Under 30</span> for devices.</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Large (over $10bln)</span></td><td>Large companies have many drugs, so one failure doesn't sink them.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Forward P/E</td><td class="set"><span class="dd">Under 20</span></td><td>Big pharma usually trades at 13–17× because of patent-expiry risk.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>PEG</td><td class="set"><span class="dd">Under 2</span></td><td>Avoids paying up for slow growers.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Gross Margin</td><td class="set"><span class="dd">Over 60%</span></td><td>Patented drugs are highly profitable to make.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Operating Margin</td><td class="set"><span class="dd">Over 20%</span></td><td>Room to fund R&amp;D.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Return on Equity</td><td class="set"><span class="dd">Over +15%</span></td><td>Efficient capital use.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Debt/Equity</td><td class="set"><span class="dd">Under 1</span></td><td>Acquisition-heavy pharma can over-borrow.</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>Learn</h4><p><b>Patent cliff:</b> when a blockbuster drug's patent expires, generics can cut its sales 70%+ within a few years. Always check which top-selling drugs lose protection in the next ~5 years.</p></div>
+      <div><h4>Why no biotech</h4><p>Most biotechs have no earnings and live or die on FDA decisions, which are coin-flip events. They need a different toolkit (cash runway, trial calendar) and don't fit the dip-buy style.</p></div>
+      <div><h4>From your log</h4><p>JNJ in August passed on quality but sat at its 52-week high, so it was a Watch. Good company, wrong price.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-staples" class="screen" data-name="Consumer Staples — Defensive Dividends">
+  <div class="panel">
+    <header><div><h3>8 · Consumer Staples: “Defensive Dividends”</h3><div class="sub">Brands people keep buying in a recession. This is the calm part of a portfolio.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Sector</td><td class="set"><span class="dd">Consumer Defensive</span></td><td>Food, beverages, household products, discount retail.</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Large (over $10bln)</span></td><td>Brand power comes with scale.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Forward P/E</td><td class="set"><span class="dd">Under 25</span></td><td>Staples usually trade at 18–22×; above 25 is paying too much for safety.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Dividend Yield</td><td class="set"><span class="dd">Over 2%</span></td><td>Income is a big part of the return here.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Payout Ratio</td><td class="set"><span class="dd">Under 70%</span></td><td>The dividend is safe and has room to grow.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Return on Equity</td><td class="set"><span class="dd">Over +15%</span></td><td>Strong brands earn high returns.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Operating Margin</td><td class="set"><span class="dd">Over 10%</span></td><td>Shows pricing power: they can raise prices without losing customers.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>EPS growth next 5 years</td><td class="set"><span class="dd">Over 5%</span></td><td>Slow but steady growth.</td></tr>
+      <tr><td class="tab">Technical</td><td>Beta</td><td class="set"><span class="dd">Under 1</span></td><td>Moves less than the market. That's the point of owning staples.</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>Learn</h4><p><b>Payout ratio</b> = dividends ÷ earnings. 50% means half of profit goes to you and half is reinvested. Above ~80–90%, the dividend is at risk of a cut.</p></div>
+      <div><h4>Trap</h4><p>A very high yield (8%+) often means the price collapsed because the market expects a dividend cut. High yield isn't free money.</p></div>
+      <div><h4>Why it matters to you</h4><p>Low-beta staples balance high-beta bets like SPCX or ANT. When tech drops, these often hold up.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-indus" class="screen" data-name="Industrials — Machinery & Infrastructure">
+  <div class="panel">
+    <header><div><h3>9 · Industrials: “Machinery &amp; Infrastructure”</h3><div class="sub">Companies building the physical economy (data centers, grids, equipment) at sane prices.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Sector</td><td class="set"><span class="dd">Industrials</span></td><td>Narrow with Industry <span class="dd">Specialty Industrial Machinery</span> or <span class="dd">Farm &amp; Heavy Construction Machinery</span>.</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Mid (over $2bln)</span></td><td>Established operators.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Forward P/E</td><td class="set"><span class="dd">Under 25</span></td><td>The industrials average sits in the low 20s. Above 25 already prices in a boom.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>EPS growth next year</td><td class="set"><span class="dd">Over 5%</span></td><td>Demand is growing.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Operating Margin</td><td class="set"><span class="dd">Over 10%</span></td><td>Pricing power over raw-material costs.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Return on Equity</td><td class="set"><span class="dd">Over +15%</span></td><td>Good capital allocation.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Debt/Equity</td><td class="set"><span class="dd">Under 1</span></td><td>Industrial downturns punish leverage.</td></tr>
+      <tr><td class="tab">Technical</td><td>Beta</td><td class="set"><span class="dd">Under 1.5</span></td><td>Avoids the most economically sensitive names.</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>From your log</h4><p>CAT in August was down 22% from its high, but at ~32× forward earnings it was still ~32% above the industrials average. It <b>fails</b> this screen's P/E filter, which is why it was a Watch and not a dip.</p></div>
+      <div><h4>Learn</h4><p>A falling price doesn't make a stock cheap. Always compare the <i>multiple</i> (P/E) to the sector, not the price to last month's price.</p></div>
+      <div><h4>Trap</h4><p>Tariffs and input costs can hit margins fast. Read the guidance section of the latest earnings release.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-dip" class="screen" data-name="Universal Buy-the-Dip Finder">
+  <div class="panel">
+    <header><div><h3>10 · Universal “Buy the Dip” Finder</h3><div class="sub">The house dip-buy bar turned into a screen: quality companies that pulled back hard and aren't overheated. Works across all sectors.</div></div><button class="copy" type="button">Copy settings</button></header>
+    <div class="tbl"><table><thead><tr><th>Tab</th><th>Filter</th><th>Setting</th><th>Why</th></tr></thead><tbody>
+      <tr><td class="tab">Descriptive</td><td>Market Cap</td><td class="set"><span class="dd">+Large (over $10bln)</span></td><td>"Established company" is the first box of the bar.</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Average Volume</td><td class="set"><span class="dd">Over 1M</span></td><td>Deep liquidity.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Forward P/E</td><td class="set"><span class="dd">Under 25</span></td><td>Sets the valuation floor. Adjust per sector using Part 4.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>PEG</td><td class="set"><span class="dd">Under 2</span></td><td>Cheap relative to growth.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Return on Equity</td><td class="set"><span class="dd">Over +15%</span></td><td>Quality.</td></tr>
+      <tr><td class="tab">Fundamental</td><td>Debt/Equity</td><td class="set"><span class="dd">Under 1</span></td><td>No balance-sheet landmines. (Drop this for banks.)</td></tr>
+      <tr><td class="tab">Fundamental</td><td>EPS growth next year</td><td class="set"><span class="dd">Positive (&gt;0%)</span></td><td>The business itself isn't shrinking.</td></tr>
+      <tr><td class="tab">Technical</td><td>52-Week High/Low</td><td class="set"><span class="dd">20% or more below High</span></td><td>A genuine pullback, not a 3% wobble.</td></tr>
+      <tr><td class="tab">Technical</td><td>RSI (14)</td><td class="set"><span class="dd">Not Overbought (&lt;50)</span></td><td>Momentum has cooled. Try <span class="dd">Oversold (40)</span> for deeper dips.</td></tr>
+      <tr><td class="tab">Descriptive</td><td>Analyst Recom.</td><td class="set"><span class="dd">Buy or better</span></td><td>Optional. Wall Street still likes it. Check how recent the ratings are.</td></tr>
+    </tbody></table></div>
+    <div class="lesson">
+      <div><h4>Learn</h4><p>This screen only finds <i>candidates</i>. Prices fall for reasons, so for every result find out <b>why</b> it's down. A temporary problem (a weak quarter, a sector-wide selloff) is a dip. A broken business (lost its biggest customer, fraud, obsolete product) is a falling knife.</p></div>
+      <div><h4>Check the calendar</h4><p>Turn on Descriptive → <span class="dd">Earnings Date</span> and avoid names reporting this week or next. Buying right before earnings is a coin flip.</p></div>
+      <div><h4>Zero is fine</h4><p>On some days this returns nothing that passes the deep dive. Not buying is a valid decision.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CHECKLIST ============ -->
+<section id="check">
+  <div class="eyebrow">Part 6</div>
+  <h2>After the screen: the 6-step deep dive</h2>
+  <p>Run this on every name that survives a screen, before you give it a tag. It's the same checklist the daily scan uses.</p>
+  <div class="grid two">
+    <div class="panel"><ol class="steps">
+      <li><b>Verify the price</b> from 2+ sources. A stale quote invalidates everything. In August, a stale $171 CVX quote almost produced a fake dip; the real price was ~$202.</li>
+      <li><b>Find its place in the 52-week range.</b> How far is it from the high and from the low? A stock near its high is not a dip.</li>
+      <li><b>Compare valuation</b> to the stock's <i>own</i> history and to its <i>sector</i> (Groups → Valuation). A stock can fall 20% and still be expensive.</li>
+    </ol></div>
+    <div class="panel"><ol class="steps" start="4">
+      <li><b>Read the news and the last earnings release</b>, not just the headline: guidance, debt, lawsuits, tariffs, customer concentration.</li>
+      <li><b>Check technicals:</b> RSI (&gt;70 overbought, &lt;30 oversold), price vs. 50- and 200-day averages, beta, short float, insider buying or selling.</li>
+      <li><b>Check analysts:</b> the consensus target and <i>when</i> it was set. Compute the upside from the price you verified. Be skeptical of targets from the banks that underwrote an IPO.</li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section id="gloss">
+  <div class="eyebrow">Part 7</div>
+  <h2>Glossary: what each number tells you</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Metric</th><th>What it tells you</th><th>Rough rule of thumb</th><th>Common trap</th></tr></thead>
+    <tbody>
+      <tr><td><b>P/E</b></td><td>Price ÷ last 12 months' earnings per share. Dollars paid per $1 of profit.</td><td>Compare within the sector only</td><td>Low P/E at a cyclical peak</td></tr>
+      <tr><td><b>Forward P/E</b></td><td>Price ÷ <i>next</i> year's expected EPS.</td><td>Below trailing P/E = growth expected</td><td>Built on analyst estimates, which can be wrong</td></tr>
+      <tr><td><b>PEG</b></td><td>P/E ÷ expected growth rate.</td><td>&lt;1 cheap, 1–2 fair, &gt;2 pricey</td><td>Only as good as the growth estimate</td></tr>
+      <tr><td><b>P/S</b></td><td>Market value ÷ revenue. Works for unprofitable companies.</td><td>Most companies 1–5×; software 5–15×</td><td>Ignores whether sales ever become profit (SPCX ~55×)</td></tr>
+      <tr><td><b>P/FCF</b></td><td>Price ÷ free cash flow (cash left after running and investing in the business).</td><td>&lt;15 cheap, 15–25 fair</td><td>One lumpy year can distort it</td></tr>
+      <tr><td><b>P/B</b></td><td>Price ÷ book value (assets − liabilities).</td><td>Key for banks and insurers</td><td>Meaningless for software and brands</td></tr>
+      <tr><td><b>Gross margin</b></td><td>% of sales left after the direct cost of making the product.</td><td>Shows pricing power and business type</td><td>Compare only within an industry</td></tr>
+      <tr><td><b>Operating margin</b></td><td>% left after all operating costs.</td><td>&gt;15% strong for most industries</td><td>One-time charges can distort it</td></tr>
+      <tr><td><b>ROE</b></td><td>Profit ÷ shareholder equity. How hard your money works.</td><td>&gt;15% good</td><td>Heavy debt or buybacks inflate it</td></tr>
+      <tr><td><b>Current ratio</b></td><td>Short-term assets ÷ short-term bills.</td><td>&gt;1 OK, &gt;2 strong</td><td>Not meaningful for banks</td></tr>
+      <tr><td><b>Debt/Equity</b></td><td>Borrowed money vs. owners' money.</td><td>&lt;1 for most industries</td><td>Misleading for banks and buyback-heavy firms</td></tr>
+      <tr><td><b>Payout ratio</b></td><td>Share of profit paid out as dividends.</td><td>&lt;60–70% sustainable</td><td>A very high yield often signals a coming cut</td></tr>
+      <tr><td><b>Beta</b></td><td>How much the stock swings vs. the market (1.0 = same).</td><td>&gt;1.5 means smaller positions</td><td>Based on the past and can change</td></tr>
+      <tr><td><b>RSI (14)</b></td><td>Momentum gauge from 0 to 100.</td><td>&gt;70 overbought, &lt;30 oversold</td><td>Strong stocks can stay "overbought" for months</td></tr>
+      <tr><td><b>50/200-day SMA</b></td><td>Average price over the last 50/200 trading days. Shows the trend.</td><td>Price above the 200-day = uptrend</td><td>Lags turning points</td></tr>
+      <tr><td><b>Short float</b></td><td>% of tradable shares sold short (bets against the stock).</td><td>&gt;10% = heavy skepticism</td><td>Can trigger violent "squeezes" both ways</td></tr>
+      <tr><td><b>Lock-up</b></td><td>A period after an IPO when insiders can't sell.</td><td>Expiry dates often bring selling pressure</td><td>Very relevant to SPCX and ANT right now</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>
+  <p><b>Data honesty:</b> All figures are approximate and directional, gathered by web search on Nov 30, 2026 from sources including CNBC, Investing.com, TradingView, StockAnalysis, Kitco, JM Bullion, Reuters (via secondary reports), Morningstar, Forbes and The Motley Fool. Where sources disagreed, both values are shown. Oracle's earnings date and SpaceX's December lock-up date are not confirmed. Sector ranges in Part 4 are typical long-run figures, not live data. Finviz dropdown labels may differ slightly from those shown here, so pick the nearest stricter value. This is educational material, not personalized financial advice. Verify prices before every trade.</p>
+</footer>
+</div>
+
+<script>
+document.querySelectorAll('.screen').forEach(function(sec){
+  var btn = sec.querySelector('.copy');
+  if(!btn) return;
+  btn.addEventListener('click', function(){
+    var lines = ['Finviz screen: ' + sec.dataset.name, 'Base: Average Volume Over 500K, Price Over $5'];
+    sec.querySelectorAll('tbody tr').forEach(function(tr){
+      var c = tr.querySelectorAll('td');
+      lines.push('[' + c[0].textContent.trim() + '] ' + c[1].textContent.trim() + ': ' + c[2].textContent.trim());
+    });
+    var text = lines.join('\n');
+    var done = function(){ btn.textContent = 'Copied'; setTimeout(function(){ btn.textContent = 'Copy settings'; }, 1600); };
+    var fallback = function(){
+      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(e) { btn.textContent = 'Select & copy manually'; }
+      ta.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+  });
+});
+</script>

@@ -15,3 +15,10 @@ Prices are approximate/directional consensus figures gathered via web search on 
 Summary 2026-08-18: 0 clean dip-buys. All six graded Watch/Case Study after per-ticker fundamental + technical review. Prices are approximate/directional as of run date.
 
 <!-- Next run: read the rows above, compare Ref Price/date to then-current price, and grade each call in Section 3. Append new run rows below this line, do not overwrite. -->
+
+| 2026-11-30 | GOLD (spot; GLDM/IAU) | Watch | ~$3,660/oz | Partly — real pullback (~34% off Jan 28 record $5,589) but no valuation anchor + Fed Dec 9 event | 15-mo low ~$3,426 Nov 25, bounced; 3rd straight monthly loss (−5.4% Nov) on rising real yields/Fed-hike bets, ETF outflows. Hedge, not growth. Trigger: after Dec 9 Fed, holds above ~$3,425 → buy in two halves via low-fee ETF. |
+| 2026-11-30 | ORCL | Watch (closest to dip) | $107.13 (Nov 27 close; ~$108.40 pre-mkt Nov 30) | No — passes quality/pullback/valuation (~12.5–13× fwd, −57% off $250.25 high) but fails "no disqualifying risk" | FY26 FCF −$23.7B, capex $55.7B, ~$167B debt incl. leases, S&P BBB−, ~half of $664B backlog tied to OpenAI, $20B raise Nov 2. FQ2 earnings ~Dec 9–14 (unconfirmed) = binary. Trigger: post-earnings, capex/financing not worsening and holds above $99.34 low (ideally reclaims 50d). |
+| 2026-11-30 | SPCX | Case Study | $133.59 (Nov 27 close) | No — ~54–58× sales | Below $135 IPO (Jun 11); range $104.83–$225.64. Morningstar FV ~$70 vs. analyst avg ~$250 (underwriter-heavy). Possible insider lock-up ~Dec 8 (unconfirmed). Speculative sleeve only (≤10%). |
+| 2026-11-30 | ANT | Case Study | ~$88.91–91.88 (sources conflict) | No — 7 trading days of history, ~35× sales, unlock waves | IPO $83 (Nov 18), opened $111.50. Staggered lock-up releases ~1 mo, then days ~48/62/76. No public earnings yet. Revisit after first public quarter + most unlocks (~Feb 2027). Conflict noted: analysis written by an Anthropic model. |
+
+Summary 2026-11-30: 0 dip-buys among the owner's 4 candidate names. Also published `finviz-screener-playbook.html` (10 industry Finviz screens). Prices approximate/directional.

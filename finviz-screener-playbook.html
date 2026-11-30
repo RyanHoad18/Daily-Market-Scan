@@ -88,6 +88,7 @@ ul.tight li{margin:3px 0}
 .screen .sub{color:var(--mute);font-size:14px;margin-top:4px}
 .copy{font:500 12.5px var(--f-mono);border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:8px;padding:7px 11px;cursor:pointer}
 .copy:hover,.copy:focus-visible{border-color:var(--accent);outline:none}
+.copy.open{text-decoration:none;background:var(--accent);color:var(--bg);border-color:var(--accent)}
 .tbl{overflow-x:auto;margin:6px 0 10px}
 table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -290,6 +291,7 @@ html{scroll-behavior:smooth}
   <div class="eyebrow">Part 5 · The screens</div>
   <h2>Ten screens, setting by setting</h2>
   <p class="mute">Each sheet lists the Finviz tab, the filter, the dropdown value, and why it's there. The <b>Copy settings</b> button copies a plain list you can keep in your notes app.</p>
+  <div class="callout"><p><b>Save each screen in about 30 seconds:</b> sign in to Finviz, tap <b>Open in Finviz</b>, check that the filters at the top match the sheet, then use the presets menu (<b>My Presets → Save Screen</b>) and give it a name like “Gold – Low-Cost Producers.” Finviz was blocked from where these links were built, so they're untested. If a filter is missing or shows the wrong value, set that one by hand from the sheet. The Industrials and Healthcare links use one industry each; switch the Industry dropdown to run the alternates.</p></div>
 </section>
 
 <section id="s-software" class="screen" data-name="Software & Cloud — Quality Compounder">
@@ -565,8 +567,34 @@ html{scroll-behavior:smooth}
 </div>
 
 <script>
+var FV = 'https://finviz.com/screener.ashx?v=111&f=';
+var URLS = {
+  's-software': 'ind_softwareinfrastructure,cap_midover,sh_avgvol_o500,sh_price_o5,fa_fpe_u35,fa_peg_u2,fa_sales5years_o10,fa_epsyoy1_o10,fa_grossmargin_o60,fa_opermargin_o15,fa_roe_o15,fa_ltdebteq_u1,ta_rsi_nob60',
+  's-semis': 'ind_semiconductors,cap_midover,sh_avgvol_o500,sh_price_o5,fa_fpe_u30,fa_peg_u2,fa_epsyoy1_o15,fa_grossmargin_o45,fa_opermargin_o20,fa_curratio_o2,fa_debteq_u0.5,ta_beta_u2',
+  's-gold': 'ind_gold,cap_midover,sh_avgvol_o500,sh_price_o5,fa_fpe_u20,fa_pfcf_u20,fa_opermargin_o20,fa_debteq_u0.5,fa_curratio_o1.5,fa_epsyoy1_pos,fa_div_pos',
+  's-aero': 'ind_aerospacedefense,cap_midover,sh_avgvol_o500,sh_price_o5,fa_fpe_u30,fa_sales5years_o5,fa_epsyoy1_o5,fa_opermargin_o10,fa_roe_o15,fa_curratio_o1,ta_beta_u1.5',
+  's-energy': 'sec_energy,cap_midover,sh_avgvol_o500,sh_price_o5,fa_fpe_u15,fa_pfcf_u15,fa_debteq_u0.5,fa_div_o2,fa_payoutratio_u70,fa_roe_o10',
+  's-banks': 'ind_banksregional,cap_midover,sh_avgvol_o500,sh_price_o5,fa_pe_u15,fa_pb_u2,fa_roe_o10,fa_div_o2,fa_payoutratio_u50,fa_epsyoy1_pos',
+  's-health': 'ind_drugmanufacturersgeneral,cap_largeover,sh_avgvol_o500,sh_price_o5,fa_fpe_u20,fa_peg_u2,fa_grossmargin_o60,fa_opermargin_o20,fa_roe_o15,fa_debteq_u1',
+  's-staples': 'sec_consumerdefensive,cap_largeover,sh_avgvol_o500,sh_price_o5,fa_fpe_u25,fa_div_o2,fa_payoutratio_u70,fa_roe_o15,fa_opermargin_o10,fa_estltgrowth_o5,ta_beta_u1',
+  's-indus': 'sec_industrials,cap_midover,sh_avgvol_o500,sh_price_o5,fa_fpe_u25,fa_epsyoy1_o5,fa_opermargin_o10,fa_roe_o15,fa_debteq_u1,ta_beta_u1.5',
+  's-dip': 'cap_largeover,sh_avgvol_o1000,sh_price_o5,fa_fpe_u25,fa_peg_u2,fa_roe_o15,fa_debteq_u1,fa_epsyoy1_pos,ta_highlow52w_b20h,ta_rsi_nob50,an_recom_buybetter'
+};
 document.querySelectorAll('.screen').forEach(function(sec){
-  var btn = sec.querySelector('.copy');
+  var f = URLS[sec.id];
+  var cb = sec.querySelector('.copy');
+  if (f && cb) {
+    var wrapBtns = document.createElement('div');
+    wrapBtns.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+    var a = document.createElement('a');
+    a.className = 'copy open'; a.href = FV + f; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = 'Open in Finviz ↗';
+    cb.parentNode.insertBefore(wrapBtns, cb);
+    wrapBtns.appendChild(a); wrapBtns.appendChild(cb);
+  }
+});
+document.querySelectorAll('.screen').forEach(function(sec){
+  var btn = sec.querySelector('button.copy');
   if(!btn) return;
   btn.addEventListener('click', function(){
     var lines = ['Finviz screen: ' + sec.dataset.name, 'Base: Average Volume Over 500K, Price Over $5'];

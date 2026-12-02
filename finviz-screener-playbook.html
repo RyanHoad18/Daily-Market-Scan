@@ -126,7 +126,7 @@ html{scroll-behavior:smooth}
   <p class="lead" style="margin-top:10px">Ten Finviz screens, one for each type of industry, with settings an experienced analyst would use and the reason behind every number. Below that is a straight verdict on your four picks (gold, Oracle, SpaceX, Anthropic) before you put $500–$750 to work.</p>
   <div class="asof">
     <span class="chip">Data as of <b>Nov 27–30, 2026</b></span>
-    <span class="chip">Dip-buys <b>3 of 20</b></span>
+    <span class="chip">Dip-buys <b>3 of 21</b></span>
     <span class="chip">Figures <b>approximate</b></span>
     <button class="gtoggle" id="gtoggle" type="button" aria-pressed="true">Hover definitions <b>On</b></button>
   </div>
@@ -157,7 +157,7 @@ html{scroll-behavior:smooth}
 <section id="verdicts">
   <div class="eyebrow">Verdicts board · Nov 30 review</div>
   <h2>Every stock reviewed so far</h2>
-  <p>Twenty names, all graded against the same four-box dip-buy bar. Three clear it, thirteen are on Watch with a specific price or event to wait for, and four are Case Studies to learn from but not buy. (Pan American Silver, Lennar, FTAI, Woodward and Moelis added Dec 2.)</p>
+  <p>Twenty-one names, all graded against the same four-box dip-buy bar. Three clear it, fourteen are on Watch with a specific price or event to wait for, and four are Case Studies to learn from but not buy. (Pan American Silver, Lennar, FTAI, Woodward, Moelis and Prologis added Dec 2.)</p>
   <div class="callout warn"><p><b>These prices are from Nov 27–30.</b> Prices move every day, so check the live quote, RSI and debt on Finviz before acting on any row, or ask me for a refresh.</p></div>
 
   <div class="grid two" style="margin:14px 0">
@@ -202,6 +202,7 @@ html{scroll-behavior:smooth}
       <tr><td><b>FTAI Aviation</b><br><span class="tick">FTAI</span></td><td><span class="tag watch">Watch</span><br><span class="small mute">Dec 2</span></td><td class="num">~$166</td><td>49% off its high, ~14–17× forward, and engine parts EBITDA up 57%. But the cheap multiple depends on 2027 guidance ($2.3–2.6B EBITDA) that leans on a brand-new Power unit, debt is heavy, and there's been insider selling.</td><td>The Q4 report (~Feb) reaffirms 2027 guidance and Power orders start turning into revenue, it holds above the $146 Oct low, and net debt/EBITDA checks out. Note: it would be a third AI-power candidate.</td></tr>
       <tr><td><b>Woodward</b><br><span class="tick">WWD</span></td><td><span class="tag watch">Watch</span><br><span class="small mute">Dec 2</span></td><td class="num">$366.65</td><td>Excellent business (FY26 adjusted EPS +42%, record sales), but only ~19% off its high and ~35× FY27 guidance, while FY27 EPS growth slows to ~7%. Aerospace peers trade around 18–25×.</td><td>~$285–290 (about 27× FY27 guidance, near its 52-week low), or growth reaccelerates enough to justify the premium.</td></tr>
       <tr><td><b>Moelis</b><br><span class="tick">MC</span></td><td><span class="tag watch">Watch</span><br><span class="small mute">near-buy · Dec 2</span></td><td class="num">~$52.69</td><td>33% off its high, ~14× forward, ~4.9% dividend yield, record pipeline, M&A revenue +40%. But the dividend is roughly 90–100% of earnings, M&A slows when rates rise (Fed Dec 9), and it sits ~4% above its low while estimates are being cut.</td><td>After Dec 9, it holds above its ~$50.44 low, and the Q4 report (~early Feb) turns the pipeline into revenue with earnings clearly covering the dividend.</td></tr>
+      <tr><td><b>Prologis</b><br><span class="tick">PLD</span></td><td><span class="tag watch">Watch</span><br><span class="small mute">near-buy · Dec 2</span></td><td class="num">~$124–127</td><td>Largest warehouse REIT. ~20× 2026 core FFO, ~3.4% dividend (about 68% of FFO), occupancy 95.6%, rents resetting +38% on renewal, and a director bought near $125. But it sits at its 52-week low because of rates, and REITs are very rate-sensitive.</td><td>After the Dec 9 Fed decision, it holds above its ~$121 low, or it drops to ~$113 or below (~18× FFO).</td></tr>
       <tr><td><b>SpaceX</b><br><span class="tick">SPCX</span></td><td><span class="tag case">Case Study</span></td><td class="num">$133.59</td><td>~55× sales vs. ~2× for defense companies. Insider lock-ups still expiring.</td><td>No fundamentals-based price. At most 10% as a speculative position, after the lock-ups.</td></tr>
       <tr><td><b>Anthropic</b><br><span class="tick">ANT</span></td><td><span class="tag case">Case Study</span></td><td class="num">~$89–92</td><td>A week of trading history, ~35× sales, unlock waves ahead. (Conflict of interest: written by Claude.)</td><td>After its first quarter as a public company and most unlocks (~Feb 2027).</td></tr>
       <tr><td><b>Futu</b><br><span class="tick">FUTU</span></td><td><span class="tag case">Case Study</span></td><td class="num">$92.01</td><td>Looks cheap (~9–10×), but a Chinese regulatory crackdown is cutting ~20% of revenue by decree. A likely value trap.</td><td>2+ quarters of growth from non-mainland clients.</td></tr>
@@ -706,6 +707,10 @@ var GLOSS = [
   [['EV/EBITDA'], 'Enterprise value ÷ EBITDA. What you’d pay for the whole business (debt included, cash subtracted) per $1 of yearly operating cash profit. Market long-run average ~12–16×; fast growers 20×+.', true],
   [['EV/Sales'], 'Enterprise value ÷ revenue. Like P/S but adjusts for debt and cash.', true],
   [['enterprise value','EV'], 'Market cap + debt − cash. The price to buy the whole company outright, since you’d take on its debt but keep its cash.', false],
+  [['core FFO','FFO','funds from operations'], 'Funds from operations: the main profit measure for REITs. It adds back property depreciation, which makes GAAP earnings look artificially low for real estate. Price ÷ FFO is the REIT version of P/E.'],
+  [['REIT','REITs'], 'Real estate investment trust: a company that owns property and must pay out at least 90% of its taxable income as dividends. Very sensitive to interest rates.', true],
+  [['occupancy'], '% of a landlord’s space that is leased. Above ~95% is strong.'],
+  [['rent change','rollover'], 'How much higher (or lower) rent is when an old lease is renewed or re-let at today’s market rate.'],
   [['EBITDA'], 'Earnings before interest, taxes, depreciation and amortization. A rough measure of operating cash profit, often used to judge debt levels.', true],
   [['Return on Equity','ROE'], 'Return on equity: profit ÷ shareholders’ money. How hard the company makes your money work; above 15% is good. Heavy debt can inflate it.'],
   [['ROA'], 'Return on assets: profit ÷ total assets. For banks, above ~1% is good.', true],

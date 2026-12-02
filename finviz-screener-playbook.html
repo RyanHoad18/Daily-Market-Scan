@@ -106,6 +106,15 @@ ol.steps{padding-left:20px;margin:8px 0}
 ol.steps li{margin:8px 0}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 footer p{max-width:none}
+/* hover definitions */
+.gt{text-decoration:underline dotted;text-decoration-color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1.5px;cursor:help}
+.gt:hover,.gt.on{background:var(--accent-soft);border-radius:3px}
+body.no-gt .gt{text-decoration:none;cursor:auto;background:none}
+#gtip{position:fixed;z-index:50;max-width:min(320px,calc(100vw - 32px));background:var(--fg);color:var(--bg);border-radius:10px;padding:10px 12px;font:400 13.5px/1.5 var(--f-body);box-shadow:0 8px 28px rgba(0,0,0,.28);pointer-events:none}
+#gtip b{display:block;font:600 11.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px;opacity:.75}
+.gtoggle{font:500 12.5px/1 var(--f-mono);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 11px;color:var(--mute);cursor:pointer}
+.gtoggle b{color:var(--fg);font-weight:500}
+.gtoggle:hover,.gtoggle:focus-visible{border-color:var(--accent);outline:none}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 html{scroll-behavior:smooth}
 </style>
@@ -119,7 +128,9 @@ html{scroll-behavior:smooth}
     <span class="chip">Data as of <b>Nov 27–30, 2026</b></span>
     <span class="chip">Dip-buys today <b>0 of 4</b></span>
     <span class="chip">Figures <b>approximate</b></span>
+    <button class="gtoggle" id="gtoggle" type="button" aria-pressed="true">Hover definitions <b>On</b></button>
   </div>
+  <p class="small mute" style="margin-top:10px">Terms with a dotted underline have definitions. Hover over them, or tap on a phone.</p>
 </header>
 
 <nav class="bar" aria-label="Sections">
@@ -612,4 +623,216 @@ document.querySelectorAll('.screen').forEach(function(sec){
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
   });
 });
+
+/* ---------- Hover definitions ---------- */
+/* [aliases, definition, caseSensitive] — longest aliases are matched first */
+var GLOSS = [
+  [['Forward P/E','fwd P/E','forward earnings','forward non-GAAP P/E'], 'Price ÷ next year’s expected earnings per share. How many dollars you pay for each $1 of profit the company is expected to earn next year.'],
+  [['trailing P/E'], 'Price ÷ the last 12 months of actual earnings per share. Backward-looking, unlike forward P/E.'],
+  [['P/E'], 'Price-to-earnings ratio: share price ÷ earnings per share. A P/E of 20 means you pay $20 for every $1 of yearly profit. Only compare within the same industry.', true],
+  [['PEG'], 'P/E ÷ expected earnings growth rate. Under 1 is cheap for the growth you get, 1–2 is fair, above 2 is pricey.', true],
+  [['P/S','price-to-sales'], 'Price-to-sales: company value ÷ yearly revenue. Useful for companies with little or no profit, but ignores whether sales ever turn into profit.'],
+  [['P/FCF'], 'Price ÷ free cash flow per share. Under ~15 is cheap, 15–25 fair. Harder to fudge than earnings.', true],
+  [['P/B','price-to-book','Price/Book'], 'Price ÷ book value (assets minus liabilities). The key valuation metric for banks; meaningless for software.'],
+  [['EPS','earnings per share'], 'Earnings per share: total profit ÷ number of shares. The “E” in P/E.'],
+  [['non-GAAP','adjusted EPS','adjusted earnings','core EPS'], 'Company-adjusted profit that excludes some costs (like one-time charges or stock compensation). Often flattering; compare with the official GAAP number.'],
+  [['GAAP'], 'Generally Accepted Accounting Principles: the official US accounting rules. GAAP earnings include costs that “adjusted” numbers leave out.', true],
+  [['revenue','net sales','top line'], 'Total money a company takes in from selling its products before any costs. Also called sales.'],
+  [['gross margin'], '% of each sales dollar left after the direct cost of making the product. Shows pricing power; software ~70–80%, retailers ~25–35%.'],
+  [['operating margin'], '% of sales left after all operating costs (production, salaries, marketing, R&D). Shows how efficiently the business runs.'],
+  [['net margin','net income margin','profit margin'], '% of sales left as final profit after every cost, interest and tax.'],
+  [['free cash flow','FCF'], 'Cash left after running the business and paying for equipment/buildings (capex). The money a company can actually use for dividends, buybacks or paying debt.'],
+  [['FCF margin'], 'Free cash flow ÷ revenue. Part of the Rule of 40.'],
+  [['free-cash-flow yield','FCF yield'], 'Free cash flow ÷ market value. Like an earnings yield in cash; 7%+ is attractive.'],
+  [['capex','capital expenditure'], 'Capital expenditure: money spent on long-lasting assets like factories, equipment or data centers.'],
+  [['EBITDA'], 'Earnings before interest, taxes, depreciation and amortization. A rough measure of operating cash profit, often used to judge debt levels.', true],
+  [['Return on Equity','ROE'], 'Return on equity: profit ÷ shareholders’ money. How hard the company makes your money work; above 15% is good. Heavy debt can inflate it.'],
+  [['ROA'], 'Return on assets: profit ÷ total assets. For banks, above ~1% is good.', true],
+  [['ROIC','ROI'], 'Return on invested capital: profit ÷ all money invested (debt + equity). A strong sign of a high-quality business when consistently high.', true],
+  [['Current Ratio'], 'Short-term assets ÷ bills due within a year. Above 1 means it can pay near-term bills; above 2 is strong.'],
+  [['quick ratio'], 'Like the current ratio but excludes inventory. A stricter test of short-term cash strength.'],
+  [['LT Debt/Equity','Debt/Equity','debt-to-equity','D/E'], 'Borrowed money ÷ owners’ money. Under 1 is comfortable for most industries; misleading for banks.'],
+  [['net debt'], 'Total debt minus cash. Negative net debt means the company has more cash than debt.'],
+  [['leverage'], 'Using borrowed money. It magnifies both gains and losses.'],
+  [['Payout Ratio'], '% of profit paid out as dividends. Under ~60–70% is usually sustainable; above ~90% risks a cut.'],
+  [['dividend yield'], 'Yearly dividends ÷ share price. A 3% yield pays $3 a year per $100 invested.'],
+  [['dividend','dividends'], 'Cash a company pays shareholders out of its profits, usually every quarter.'],
+  [['buyback','buybacks'], 'When a company buys its own shares, reducing the share count so each remaining share owns more of the company.'],
+  [['dilution'], 'Issuing new shares, which shrinks each existing shareholder’s slice of the company.'],
+  [['book value'], 'Assets minus liabilities: roughly what shareholders would get if the company were wound down.'],
+  [['market cap','Market Cap','market value'], 'Market capitalization: share price × number of shares. The total price the market puts on the company.'],
+  [['Mega','+Large','+Mid','large-cap','mid-cap','small-cap'], 'Finviz size buckets by market cap: Mega $200B+, Large $10–200B, Mid $2–10B, Small $300M–2B. The “+” means that size or bigger.', true],
+  [['Average Volume'], 'Average number of shares traded per day. Higher volume means you can buy or sell easily without moving the price.'],
+  [['liquidity'], 'How easily you can buy or sell without moving the price. High volume = good liquidity.'],
+  [['bid-ask','bid/ask'], 'The gap between the highest price a buyer offers and the lowest a seller accepts. Wide gaps cost you money on every trade.'],
+  [['penny stocks','penny stock'], 'Very low-priced (often under $5), thinly traded stocks. Prone to manipulation and huge swings.'],
+  [['beta'], 'How much a stock swings vs. the overall market. Beta 1 = moves with the market; 2 = about twice as much; 0.5 = half as much.'],
+  [['volatility','volatile'], 'How much and how fast a price moves up and down. Higher volatility = bigger swings both ways.'],
+  [['RSI'], 'Relative Strength Index (0–100), a momentum gauge. Above 70 = overbought (ran up fast), below 30 = oversold (sold off hard).', true],
+  [['overbought'], 'Price has risen so fast that a pause or pullback is more likely (RSI above ~70).'],
+  [['oversold'], 'Price has fallen so fast that a bounce is more likely (RSI below ~30). Not a guarantee.'],
+  [['50-day average','50-day averages','50-day','50d','20-day average','20-day','200-day average','200-day','SMA','moving average','moving averages','SMA200','SMA50'], 'Simple moving average: the average closing price over the last N trading days (20, 50 or 200). Price above it = uptrend; below = downtrend.'],
+  [['52-week high','52-week low','52-week range','52-Week High/Low','52-week'], 'The highest and lowest prices of the past year. Where today’s price sits in that range tells you if it’s near a peak or a dip.'],
+  [['support'], 'A price level where buyers have stepped in before, tending to stop declines.'],
+  [['resistance'], 'A price level where sellers have appeared before, tending to cap rallies.'],
+  [['short float','short interest'], '% of tradable shares that investors have borrowed and sold, betting the price falls. Above ~10% = heavy skepticism.'],
+  [['short squeeze','squeezes'], 'When a heavily shorted stock rises and short sellers rush to buy back, pushing it even higher.'],
+  [['insider buying','insider','insiders'], 'Executives, directors and big early owners. Insider buying is often a confidence signal; selling is less informative.'],
+  [['Analyst Recom.','consensus target','consensus','price target','price targets'], 'The average 12-month price or rating Wall Street analysts expect. Check how recent it is; old targets can be stale.'],
+  [['upside'], 'How far the price could rise to a target, as a %. E.g. $100 stock, $120 target = 20% upside.'],
+  [['upgrade','downgrade','downgraded','Outperform','Overweight','Equal-Weight','Neutral'], 'Analyst rating language. Outperform/Overweight ≈ Buy; Equal-Weight/Neutral ≈ Hold. An upgrade or downgrade is a change in that rating.', false],
+  [['guidance','outlook','guide'], 'Management’s own forecast for upcoming revenue and earnings. Stocks often move more on guidance than on the past quarter.'],
+  [['beat','missed','miss'], 'Results above (beat) or below (miss) what analysts expected. The stock reacts to the surprise, not the raw number.'],
+  [['earnings report','earnings release','earnings call','earnings'], 'A company’s quarterly results: revenue, profit and guidance, followed by a call with analysts.'],
+  [['backlog'], 'Signed orders not yet delivered. A growing backlog means future revenue is lined up.'],
+  [['book-to-bill'], 'New orders ÷ revenue shipped. Above 1.0 means the order book is growing.'],
+  [['Rule of 40'], 'Software health check: revenue growth % + free-cash-flow margin % should be 40 or more.'],
+  [['stock-based compensation'], 'Paying employees in shares instead of cash. A real cost that dilutes shareholders, often excluded from “adjusted” earnings.'],
+  [['restated','restatement','restatements'], 'When a company corrects previously published financial results because they were wrong.'],
+  [['material weakness'], 'An official admission that a company’s controls over its financial reporting are flawed, so its numbers may be unreliable until fixed.'],
+  [['credit rating','BBB-','junk'], 'A grade on a company’s ability to repay debt. BBB- is the lowest “investment grade”; one notch lower is “junk” (high-yield).', false],
+  [['valuation','valued'], 'What the market is paying for a company relative to its earnings, sales or assets.'],
+  [['multiple','multiples'], 'A valuation ratio like P/E or P/S, often written as a number with “×” (e.g. 20×).'],
+  [['fair value'], 'An analyst’s estimate of what a stock is really worth. Models differ widely.'],
+  [['margin of safety'], 'Buying well below what a stock is worth, so you still do OK if your estimate is somewhat wrong.'],
+  [['value trap','value traps'], 'A stock that looks cheap but stays cheap (or gets cheaper) because the business is deteriorating.'],
+  [['falling knife'], 'A stock in a steep, ongoing decline. “Catching” it too early often means more losses.'],
+  [['pullback','dip','dips'], 'A drop from a recent high. A real dip-buy needs a meaningful drop AND a reasonable valuation afterwards.'],
+  [['Buy the Dip'], 'House tag: a sound company that has fallen meaningfully and is now reasonably valued, with no disqualifying risk.', true],
+  [['Case Study'], 'House tag: a stock worth learning from but not buying now.', true],
+  [['cyclical','cyclicals','cycle'], 'Businesses whose profits rise and fall with the economy or an industry boom-and-bust cycle (chips, oil, autos, memory).'],
+  [['commodity'], 'A product that’s basically the same from any seller (oil, gold, memory chips), so price is set by supply and demand.'],
+  [['oversupply'], 'When producers make more than buyers need, pushing prices down.'],
+  [['catalyst','catalysts'], 'An upcoming event that could move the stock: earnings, a product launch, a court ruling, a Fed decision.'],
+  [['binary event'], 'An event with two very different outcomes (e.g. earnings, an FDA decision) that can move a stock sharply either way.'],
+  [['diversification','diversify','diversifier','diversifying'], 'Owning things that don’t all fall for the same reason at the same time, so one bad bet can’t sink you.'],
+  [['correlated','correlation','correlates'], 'How closely two investments move together. Highly correlated holdings give little diversification.'],
+  [['hedge'], 'An investment meant to hold up or rise when your other holdings fall (gold is a classic hedge).'],
+  [['core and satellite'], 'Portfolio setup: most money in a broad, boring index fund (core), small slices in individual ideas (satellites).'],
+  [['position sizing','position','positions'], 'How much money you put into a single holding. Smaller positions for riskier, more volatile stocks.'],
+  [['fractional shares'], 'Buying part of a share (e.g. $50 of a $400 stock). Lets small accounts own expensive stocks.'],
+  [['margin(?= and options)'], 'Trading with borrowed money from your broker. Losses can exceed what you put in.', false, true],
+  [['options'], 'Contracts giving the right to buy or sell a stock at a set price by a set date. Leveraged and easy to lose 100% on.'],
+  [['ETF','ETFs','index fund'], 'Exchange-traded fund: a basket of many stocks (or gold, bonds) you buy as one ticker. Instant diversification.'],
+  [['expense ratio','fee','fees'], 'The yearly cost of owning a fund, as a % of your investment. 0.10% = $1 a year per $1,000.'],
+  [['S&P 500'], 'An index of ~500 of the largest US companies. The standard benchmark for “the market.”', true],
+  [['T-bill','T-bills','money-market','money market'], 'Short-term US government debt (or funds holding it). Very safe; earns interest while you wait for a buy.'],
+  [['IPO'], 'Initial public offering: when a private company first sells shares to the public.', true],
+  [['lock-up','lock-ups','unlock','unlocks'], 'A period after an IPO when insiders can’t sell. When it expires, extra selling can push the price down.'],
+  [['underwriter','underwriters','underwrote'], 'Investment banks that run an IPO and earn fees from it. Their analysts’ ratings tend to be bullish.'],
+  [['quiet period'], 'Days after an IPO when the underwriting banks’ analysts can’t publish research.'],
+  [['stock split'], 'Splitting each share into several cheaper ones (e.g. 8-for-1). Doesn’t change the company’s value.'],
+  [['ADR'], 'American Depositary Receipt: a US-traded certificate representing shares of a foreign company.', true],
+  [['sector'], 'A broad slice of the economy (Technology, Energy, Healthcare). Finviz has 11.'],
+  [['industry'], 'A narrower group within a sector (e.g. Semiconductors within Technology).'],
+  [['ticker'], 'The short code a stock trades under (e.g. ORCL for Oracle).'],
+  [['preset','presets'], 'A saved set of Finviz screener filters you can re-run with one tap.'],
+  [['screener','screen'], 'A tool that filters thousands of stocks down to those matching your criteria.'],
+  [['AISC'], 'All-in sustaining cost: what a miner spends per ounce, all costs included. Margin = gold price − AISC.', true],
+  [['spot price','spot'], 'The current market price for immediate delivery of a commodity like gold.'],
+  [['real yields','real yield'], 'Bond interest rates minus inflation. When real yields rise, gold (which pays nothing) gets less attractive.'],
+  [['Fed','Federal Reserve'], 'The US central bank. It sets short-term interest rates; its decisions move stocks, bonds and gold.', true],
+  [['rate hike','rate hikes','rate increases'], 'The Fed raising interest rates to cool inflation. Usually bad for gold and growth stocks.'],
+  [['breakeven oil price'], 'The oil price at which a producer covers all costs and its dividend.'],
+  [['net interest margin'], 'For banks: the gap between interest earned on loans and paid on deposits.'],
+  [['efficiency ratio'], 'For banks: costs ÷ revenue. Below 60% is good.'],
+  [['charge-offs'], 'Loans a bank writes off as unlikely to be repaid.'],
+  [['patent cliff'], 'The sharp sales drop when a blockbuster drug’s patent expires and cheap generics arrive.'],
+  [['generics'], 'Cheaper copies of a drug sold after its patent expires.'],
+  [['pipeline'], 'Drugs a pharma company is still developing and testing. Future revenue depends on it.'],
+  [['FDA'], 'US Food and Drug Administration: approves new drugs and devices.', true],
+  [['biotech','biotechs'], 'Usually small drug developers with no profit yet; they live or die on trial results.'],
+  [['drawdown'], 'The % drop from a peak to a low.'],
+  [['selloff','sell-off'], 'A period of heavy selling and falling prices.'],
+  [['bull case','bullish'], 'The optimistic view: why a stock could go up.'],
+  [['bear case','bearish'], 'The pessimistic view: why a stock could go down.'],
+  [['wealth management'], 'Services managing clients’ investments for fees.'],
+  [['client assets'], 'Total money clients keep at a broker. Growth signals trust and future revenue.'],
+  [['net deposits','net inflows'], 'New money coming in minus money leaving. A key growth metric for brokers.'],
+  [['Avg Volume'], 'Average number of shares traded per day.']
+];
+(function(){
+  var entries = [];
+  GLOSS.forEach(function(g){
+    g[0].forEach(function(a){ entries.push({a:a, d:g[1], cs:!!g[2], raw:!!g[3], label:g[0][0].replace(/\(\?=.*\)/,'')}); });
+  });
+  entries.sort(function(x,y){ return y.a.length - x.a.length; });
+  var esc = function(s){ return s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&'); };
+  var lookup = {};
+  entries.forEach(function(e){ var k = e.raw ? e.a.replace(/\(\?=.*\)/,'').toLowerCase() : e.a.toLowerCase(); if(!lookup[k]) lookup[k] = e; });
+  var alt = entries.map(function(e){ return e.raw ? e.a : esc(e.a); }).join('|');
+  var re;
+  try { re = new RegExp('(?<![A-Za-z0-9/])(' + alt + ')(?:s)?(?![A-Za-z0-9])', 'gi'); } catch(err) { return; }
+  var SKIP = {SCRIPT:1, STYLE:1, A:1, BUTTON:1, H1:1, H2:1, NAV:1, CODE:1, TEXTAREA:1};
+  function findEntry(m){
+    var k = m.toLowerCase();
+    var e = lookup[k] || lookup[k.replace(/s$/,'')];
+    if (!e) return null;
+    if (e.cs) { var base = e.raw ? e.a : e.a; if (m !== base && m !== base + 's') return null; }
+    return e;
+  }
+  function walk(node){
+    if (node.nodeType === 1) {
+      if (SKIP[node.tagName] || node.classList.contains('gt') || node.classList.contains('eyebrow') || node.id === 'gtip') return;
+      Array.prototype.slice.call(node.childNodes).forEach(walk);
+      return;
+    }
+    if (node.nodeType !== 3 || !node.nodeValue.trim()) return;
+    var text = node.nodeValue; re.lastIndex = 0;
+    if (!re.test(text)) return;
+    re.lastIndex = 0;
+    var frag = document.createDocumentFragment(), last = 0, m, any = false;
+    while ((m = re.exec(text))) {
+      var e = findEntry(m[0]);
+      if (!e) continue;
+      any = true;
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var s = document.createElement('span');
+      s.className = 'gt'; s.textContent = m[0];
+      s.dataset.term = e.label; s.dataset.def = e.d;
+      frag.appendChild(s);
+      last = m.index + m[0].length;
+    }
+    if (!any) return;
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    node.parentNode.replaceChild(frag, node);
+  }
+  walk(document.querySelector('.wrap'));
+
+  var tip = document.createElement('div'); tip.id = 'gtip'; tip.setAttribute('role','tooltip'); tip.hidden = true;
+  document.body.appendChild(tip);
+  var current = null;
+  function show(el){
+    if (document.body.classList.contains('no-gt')) return;
+    if (current) current.classList.remove('on');
+    current = el; el.classList.add('on');
+    tip.innerHTML = '';
+    var b = document.createElement('b'); b.textContent = el.dataset.term; tip.appendChild(b);
+    tip.appendChild(document.createTextNode(el.dataset.def));
+    tip.hidden = false;
+    var r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    var left = Math.min(Math.max(16, r.left + r.width/2 - tw/2), window.innerWidth - tw - 16);
+    var top = r.top - th - 8;
+    if (top < 8) top = r.bottom + 8;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  function hide(){ tip.hidden = true; if (current) current.classList.remove('on'); current = null; }
+  document.addEventListener('mouseover', function(ev){ var t = ev.target.closest && ev.target.closest('.gt'); if (t) show(t); });
+  document.addEventListener('mouseout', function(ev){ var t = ev.target.closest && ev.target.closest('.gt'); if (t && !t.contains(ev.relatedTarget)) hide(); });
+  document.addEventListener('click', function(ev){ var t = ev.target.closest && ev.target.closest('.gt'); if (t) { if (current === t && !tip.hidden) hide(); else show(t); } else hide(); });
+  window.addEventListener('scroll', hide, {passive:true});
+  document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') hide(); });
+
+  var btn = document.getElementById('gtoggle');
+  function setOn(on){
+    document.body.classList.toggle('no-gt', !on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.querySelector('b').textContent = on ? 'On' : 'Off';
+    if (!on) hide();
+    try { localStorage.setItem('gt-on', on ? '1' : '0'); } catch(e) {}
+  }
+  var saved = null; try { saved = localStorage.getItem('gt-on'); } catch(e) {}
+  setOn(saved !== '0');
+  btn.addEventListener('click', function(){ setOn(document.body.classList.contains('no-gt')); });
+})();
 </script>

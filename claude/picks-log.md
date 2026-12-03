@@ -15,3 +15,7 @@ Prices are approximate/directional consensus figures gathered via web search on 
 Summary 2026-08-18: 0 clean dip-buys. All six graded Watch/Case Study after per-ticker fundamental + technical review. Prices are approximate/directional as of run date.
 
 <!-- Next run: read the rows above, compare Ref Price/date to then-current price, and grade each call in Section 3. Append new run rows below this line, do not overwrite. -->
+
+| 2026-12-03 | HRL  | Watch | ~$19.30–20.30 (intraday, sources disagree) | No — real pullback and ~14–15× FY27 guide, but earnings shrinking and dividend coverage thin | Q4 FY26 adj EPS $0.34 vs ~$0.37 est; FY26 adj EPS $1.44. FY27 adj EPS guide $1.32–1.42 (mid $1.37) vs consensus ~$1.48 (MarketBeat says $1.57), ≈5% YoY decline even with a 53rd week; ~$0.09 interest/tax headwind, Brakebush deal dilutive, $700M new term loan. Stock −7% to −13% on the day; 52wk range $18.96–26.60, at/near the low, already below 200d SMA. Dividend $1.18/yr (61st straight raise) ≈ 6% yield but ~86% of guided adj EPS. Targets ~$23–28 (avg ~$25) pre-date the guide and will likely be cut. Becomes a buy when: holds above ~$19 for 2+ weeks after target resets AND Q1 FY27 (~late Feb/early Mar) shows organic growth/margins stabilizing; or ~$17 (≈12.5× guide) only if dividend coverage holds. Staples diversifier (not AI-linked). |
+
+Summary 2026-12-03: 1 name reviewed (HRL, on news of FY27 guide miss). 0 dip-buys.
